@@ -147,6 +147,7 @@ export interface ProviderSnapshotEntry {
   /** The page that helps users set up and troubleshoot this provider. */
   docsUrl?: string;
   defaultModeId?: string | null;
+  supportsToolFree?: boolean;
 }
 
 export interface AgentCreateConfigParent {
