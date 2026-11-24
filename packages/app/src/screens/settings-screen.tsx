@@ -1419,6 +1419,7 @@ export default function SettingsScreen({ view }: SettingsScreenProps) {
           title={detailTitle}
           onBack={handleBackFromDetail}
           actions={detailActions}
+          keyboardAware={pluginPage !== null}
           width={detailWidth}
         >
           {content}
@@ -1451,6 +1452,7 @@ export default function SettingsScreen({ view }: SettingsScreenProps) {
               // A project or provider page draws its own title, which names the list it came from.
               title={view.kind === "project" || view.kind === "provider" ? undefined : detailTitle}
               actions={detailActions}
+              keyboardAware={pluginPage !== null}
               width={detailWidth}
               titleTestID="settings-detail-header-title"
               testID="settings-detail-scroll-body"

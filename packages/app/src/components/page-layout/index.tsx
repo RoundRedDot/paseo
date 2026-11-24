@@ -11,8 +11,6 @@ import { PressHighlight } from "@/components/ui/press-highlight";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { ICON_SIZE, SPACING, type Theme } from "@/styles/theme";
 
-const PageScrollView = Platform.OS === "android" ? KeyboardAwareScrollView : ScrollView;
-
 interface PageLayoutProps {
   title?: string;
   /** Compact back button. Defaults to navigating back. */
@@ -21,6 +19,8 @@ interface PageLayoutProps {
   titleTestID?: string;
   /** Controls for the whole page: right of the title on desktop, in the back header on compact. */
   actions?: ReactNode;
+  /** Enable keyboard-aware scrolling on iOS for pages with editable content. */
+  keyboardAware?: boolean;
   /** `wide` for pages that lay content out in a grid, such as a gallery. Defaults to a reading column. */
   width?: "default" | "wide";
   children: ReactNode;
@@ -37,6 +37,7 @@ export function PageLayout({
   testID,
   titleTestID,
   actions,
+  keyboardAware = false,
   width = "default",
   children,
 }: PageLayoutProps) {
@@ -44,6 +45,8 @@ export function PageLayout({
   const insets = useSafeAreaInsets();
   const scrollContentStyle = useMemo(() => ({ paddingBottom: insets.bottom }), [insets.bottom]);
   const showTitle = !isCompact && title !== undefined;
+  const aware = Platform.OS === "android" || (Platform.OS === "ios" && keyboardAware);
+  const PageScrollView = aware ? KeyboardAwareScrollView : ScrollView;
 
   return (
     <View style={styles.container}>
@@ -54,7 +57,7 @@ export function PageLayout({
       )}
       <PageScrollView
         // Leave room for field borders and padding around the focused native input.
-        {...(Platform.OS === "android" ? { bottomOffset: SPACING[4] } : {})}
+        {...(aware ? { bottomOffset: SPACING[4] } : {})}
         style={styles.scroll}
         contentContainerStyle={scrollContentStyle}
         testID={testID}
