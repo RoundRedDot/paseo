@@ -31,6 +31,8 @@ export interface ModalProps {
 
 export interface ModalContentProps {
   children: ReactNode;
+  /** Maximum width of the desktop dialog, in logical pixels. */
+  desktopMaxWidth?: number;
   /** Paint the full body below the header. */
   style?: StyleProp<ViewStyle>;
   /** Overrides the default 24px padding and 16px gap. Safe-area clearance stays host-owned. */

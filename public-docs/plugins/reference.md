@@ -1245,6 +1245,8 @@ the `open` state.
 
 `Modal.Content` owns the body below the host-rendered header:
 
+Set `desktopMaxWidth` to override the desktop dialog's maximum width in logical pixels. The compact sheet is unchanged.
+
 | Prop                    | Type                   | Default            | Behavior                                                                          |
 | ----------------------- | ---------------------- | ------------------ | --------------------------------------------------------------------------------- |
 | `children`              | `ReactNode`            | Required           | Body content below the header.                                                    |
