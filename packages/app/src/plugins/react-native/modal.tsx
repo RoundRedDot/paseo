@@ -34,7 +34,6 @@ function ModalContent({
   children,
   style,
   contentContainerStyle,
-  desktopMaxWidth,
   scrollable = true,
 }: ModalContentProps) {
   const modal = useModalContext();
@@ -62,7 +61,6 @@ function ModalContent({
       contentStyle={contentContainerStyle}
       scrollable={scrollable}
       desktopHeight={scrollable ? undefined : "85%"}
-      desktopMaxWidth={desktopMaxWidth}
     >
       {children}
     </AdaptiveModalSheet>
