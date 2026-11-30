@@ -11,6 +11,7 @@ import { WorkspaceHeaderMenuMobile } from "@/screens/workspace/workspace-header-
 import { usePanelStore } from "@/stores/panel-store";
 import { useWorkspaceRef, useWorkspaceScreenModel } from "@/workspace/context";
 import { useCanReopenClosedWorkspaceTab } from "@/workspace-tabs/close";
+import type { WorkspaceTabDescriptor } from "@/screens/workspace/workspace-tabs-types";
 import type { WorkspaceHeaderFields } from "./header-fields";
 import { useHeaderMenuActions, useHeaderProjectRow, useHeaderScripts } from "./use-header-bindings";
 
@@ -71,6 +72,17 @@ export const WorkspaceCompactHeader = memo(function WorkspaceCompactHeader({
 
   const subtitle = useHeaderProjectRow(fields);
   const hostNotice = useMemo(() => <HostRefusalHeaderButton serverId={serverId} />, [serverId]);
+  const paneId = paneTabs?.actions.pane?.id;
+  const onReorderTabs = useCallback(
+    (nextTabs: WorkspaceTabDescriptor[]) => {
+      if (!paneId) return;
+      commands.tabs.reorder(
+        paneId,
+        nextTabs.map((tab) => tab.tabId),
+      );
+    },
+    [commands, paneId],
+  );
   const tabSwitcher = useMemo(
     () =>
       paneTabs ? (
@@ -78,8 +90,9 @@ export const WorkspaceCompactHeader = memo(function WorkspaceCompactHeader({
           paneId={paneTabs.actions.pane?.id}
           tabs={paneTabs.tabs}
           activeTabKey={paneTabs.activeTabKey}
-          workspace={workspace}
+          normalizedServerId={serverId}
           onSelectSwitcherTab={commands.tabs.reveal}
+          onReorderTabs={onReorderTabs}
           createTerminalDisabled={createTerminalDisabled}
           onCreateDraftTab={commands.create.draft}
           onCreateTerminal={commands.create.terminal}
@@ -94,7 +107,7 @@ export const WorkspaceCompactHeader = memo(function WorkspaceCompactHeader({
           onCloseOtherTabs={paneTabs.actions.closeOthers}
         />
       ) : null,
-    [paneTabs, workspace, commands, dialogs, createTerminalDisabled, onReloadAgent],
+    [paneTabs, serverId, commands, dialogs, createTerminalDisabled, onReloadAgent, onReorderTabs],
   );
   const showCreateBrowserTab = commands.create.isBrowserSupported();
   const menu = useMemo(
