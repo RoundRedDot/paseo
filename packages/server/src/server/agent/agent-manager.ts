@@ -75,7 +75,12 @@ import {
   RewindNotAppliedError,
 } from "./agent-sdk-types.js";
 import { buildArchivedAgentRecord, type ArchivedStoredAgentRecord } from "./agent-archive.js";
-import type { JsonValue, ProviderOptions, UploadedImage } from "@getpaseo/protocol/agent-types";
+import type {
+  AgentTimelineImage,
+  JsonValue,
+  ProviderOptions,
+  UploadedImage,
+} from "@getpaseo/protocol/agent-types";
 import { toStoredAgentRecord } from "./agent-projections.js";
 import { sanitizeAgentMetrics, withModelMetric } from "./agent-metrics.js";
 import {
@@ -130,6 +135,7 @@ import {
   AgentStreamCoalescer,
 } from "./agent-stream-coalescer.js";
 import { limitAgentTimelineItemContent } from "./agent-timeline-content.js";
+import type { TimelineImageStore } from "./timeline-images.js";
 import {
   AgentRunState,
   type ForegroundPromptStart,
@@ -183,6 +189,14 @@ const STORED_AGENT_CAPABILITIES: AgentCapabilityFlags = {
 };
 
 type TimeoutResult = "completed" | "timed_out";
+type SubmittedTimelineItem = Extract<AgentTimelineItem, { type: "user_message" }>;
+
+function submittedPromptImages(prompt: AgentPromptInput) {
+  if (typeof prompt === "string") return [];
+  return prompt.flatMap((block) =>
+    block.type === "image" ? [{ data: block.data, mimeType: block.mimeType }] : [],
+  );
+}
 
 /** How settling an open rewind ended: nothing open, retired, abandoned unchanged, or still open. */
 type RewindSettlement = "none" | "retired" | "abandoned" | "open";
@@ -557,6 +571,7 @@ export interface AgentManagerOptions {
   onAgentAttention?: AgentAttentionCallback;
   onWorkspaceStateMayHaveChanged?: (params: { cwd: string }) => void;
   timeline?: AgentTimeline;
+  timelineImages?: TimelineImageStore;
   terminalManager?: TerminalManager | null;
   mcpBaseUrl?: string;
   mcpAuthToken?: string;
@@ -1229,6 +1244,7 @@ export class AgentManager {
   private readonly usageListeners = new Set<UsageObservedListener>();
   private readonly idFactory: () => string;
   private readonly registry?: AgentStorage;
+  private readonly timelineImages?: TimelineImageStore;
   private readonly previousStatuses = new Map<string, AgentLifecycleStatus>();
   private readonly backgroundTasks = new Set<Promise<void>>();
   private readonly agentRegistrationTasks = new Set<Promise<void>>();
@@ -1284,6 +1300,7 @@ export class AgentManager {
     this.providerSubagents = new ProviderSubagentStore(this.timeline);
     this.idFactory = options.idFactory ?? (() => randomUUID());
     this.registry = options?.registry;
+    this.timelineImages = options.timelineImages;
     this.onAgentAttention = options?.onAgentAttention;
     this.onWorkspaceStateMayHaveChanged = options?.onWorkspaceStateMayHaveChanged;
     this.mcpBaseUrl = options?.mcpBaseUrl ?? null;
@@ -1322,6 +1339,74 @@ export class AgentManager {
     this.paseoToolsEnabled = options.paseoToolsEnabled ?? true;
     this.paseoToolCatalogFactory = options.paseoToolCatalogFactory ?? null;
     this.hasActiveVoiceTools = options.hasActiveVoiceTools ?? (() => false);
+  }
+
+  private persistTimelineImages(
+    agentId: string,
+    item: AgentTimelineItem,
+  ): AgentTimelineItem | Promise<AgentTimelineItem> {
+    if (item.type !== "user_message" || !item.images?.length) return item;
+    const inlineImages = item.images.filter(
+      (image): image is AgentTimelineImage => "data" in image,
+    );
+    if (inlineImages.length === 0) return item;
+    if (!this.timelineImages) throw new Error("Timeline image storage is unavailable");
+    const store = this.timelineImages;
+    const uploadedImages = item.images.filter(
+      (image): image is UploadedImage => !("data" in image),
+    );
+    return Promise.all(
+      inlineImages.map((image) =>
+        store.put(agentId, {
+          bytes: Buffer.from(image.data, "base64"),
+          mimeType: image.mimeType,
+        }),
+      ),
+    ).then((imageRefs) => {
+      const { images: _, ...message } = item;
+      return {
+        ...message,
+        ...(uploadedImages.length > 0 ? { images: uploadedImages } : {}),
+        imageRefs: [...(item.imageRefs ?? []), ...imageRefs],
+      };
+    });
+  }
+
+  private async prepareTimelineEvent(
+    agentId: string,
+    event: AgentStreamEvent,
+  ): Promise<AgentStreamEvent> {
+    if (event.type !== "timeline") return event;
+    const prepared = this.persistTimelineImages(agentId, event.item);
+    return { ...event, item: prepared instanceof Promise ? await prepared : prepared };
+  }
+
+  private prepareSubmittedPrompt(
+    agentId: string,
+    prompt: AgentPromptInput,
+    clientMessageId: string,
+    uploadedImages?: readonly UploadedImage[],
+  ): SubmittedTimelineItem | Promise<SubmittedTimelineItem> {
+    if (uploadedImages?.length) {
+      return {
+        type: "user_message",
+        text: submittedPromptText(prompt),
+        clientMessageId,
+        images: [...uploadedImages],
+      };
+    }
+    const images = submittedPromptImages(prompt);
+    const prepared = this.persistTimelineImages(agentId, {
+      type: "user_message",
+      text: submittedPromptText(prompt),
+      ...(images.length ? { images } : {}),
+      clientMessageId,
+    });
+    const unwrap = (item: AgentTimelineItem): SubmittedTimelineItem => {
+      if (item.type !== "user_message") throw new Error("Expected a submitted user message");
+      return item;
+    };
+    return prepared instanceof Promise ? prepared.then(unwrap) : unwrap(prepared);
   }
 
   registerClient(provider: AgentProvider, client: AgentClient): void {
@@ -2386,6 +2471,11 @@ export class AgentManager {
         { resolveDefaultModel: false },
       );
       const importedEntries = projectImportedTimelineEntries(input.provider, imported.timeline);
+      for (const entry of importedEntries) {
+        entry.item = limitAgentTimelineItemContent(
+          await this.persistTimelineImages(resolvedAgentId, entry.item),
+        );
+      }
       const initialTitle = resolveImportedAgentTitle(importedConfig, importedEntries);
 
       handedToRegistration = true;
@@ -3162,7 +3252,7 @@ export class AgentManager {
   reconcileProviderHistory(agentId: string): Promise<ProviderHistoryReconcile> {
     return this.runLifecycleMutation(agentId, async () => {
       const agent = this.requireSessionAgent(agentId);
-      const history = await this.readProviderHistory(agent.session.streamHistory());
+      const history = await this.readProviderHistory(agentId, agent.session.streamHistory());
       const result = await this.timeline.reconcileProviderHistory({ agentId }, history.entries, {
         publish: (commits) => {
           for (const commit of commits) {
@@ -4411,8 +4501,15 @@ export class AgentManager {
     onAccepted?.();
     this.touchUpdatedAt(agent);
     if (options?.clientMessageId) {
-      await this.recordSubmittedPrompt(agent, prompt, options.clientMessageId, "accepted", {
+      const item = await this.prepareSubmittedPrompt(
+        agentId,
+        prompt,
+        options.clientMessageId,
+        options.uploadedImages,
+      );
+      await this.recordSubmittedPrompt(agent, item, "accepted", {
         uploadedImages: options.uploadedImages,
+        providerPromptText: renderProviderPromptText(prompt),
       });
       this.emitState(agent);
     }
@@ -4485,7 +4582,7 @@ export class AgentManager {
     item: AgentTimelineItem,
   ): Promise<{ seq: number; epoch: string; retirementCount: number }> {
     const agent = this.requireAgent(agentId);
-    item = limitAgentTimelineItemContent(item);
+    item = limitAgentTimelineItemContent(await this.persistTimelineImages(agentId, item));
     this.touchUpdatedAt(agent);
     const event: AgentStreamEvent = { type: "timeline", item, provider: agent.provider };
     const result = await this.timeline.ingest(
@@ -4503,6 +4600,7 @@ export class AgentManager {
 
   async emitLiveTimelineItem(agentId: string, item: AgentTimelineItem): Promise<void> {
     const agent = this.requireAgent(agentId);
+    item = await this.persistTimelineImages(agentId, item);
     this.touchUpdatedAt(agent);
     this.dispatchStream(agentId, {
       type: "timeline",
@@ -4570,6 +4668,22 @@ export class AgentManager {
     }
   }
 
+  private async recordRejectedSubmittedPrompt(
+    agent: ActiveManagedAgent,
+    submitted: SubmittedTimelineItem | undefined,
+    clientMessageId: string | undefined,
+    uploadedImages?: readonly UploadedImage[],
+    providerPromptText?: string,
+  ): Promise<void> {
+    if (clientMessageId && submitted) {
+      await this.recordSubmittedPrompt(agent, submitted, "rejected", {
+        messageId: clientMessageId,
+        uploadedImages,
+        ...(providerPromptText !== undefined ? { providerPromptText } : {}),
+      });
+    }
+  }
+
   private async startPendingForegroundTurn(params: {
     agent: ActiveManagedAgent;
     agentId: string;
@@ -4577,40 +4691,52 @@ export class AgentManager {
     prompt: AgentPromptInput;
     options?: AgentPromptSubmissionOptions;
     promptStart?: ForegroundPromptStart;
-  }): Promise<{ turnId: string; effectivePrompt: AgentPromptInput } | null> {
+  }): Promise<{
+    turnId: string;
+    effectivePrompt: AgentPromptInput;
+    submitted: SubmittedTimelineItem | undefined;
+  } | null> {
     const { agent, agentId, pendingRun, prompt, options, promptStart } = params;
     if (promptStart?.admit?.() === false) {
       this.runs.settleForegroundRun(agentId, pendingRun.token);
       return null;
     }
     let effectivePrompt = prompt;
+    let submitted: SubmittedTimelineItem | undefined;
     try {
       // A rewind still open from an earlier failure must settle before the conversation moves on.
       await this.settleOpenRewind(agent, { judge: false });
       effectivePrompt = await this.maybeAttachEmptySegmentHandoff(agent, prompt);
       this.trackPendingSubmittedPrompt(options, effectivePrompt);
+      if (options?.clientMessageId) {
+        const prepared = this.prepareSubmittedPrompt(
+          agentId,
+          effectivePrompt,
+          options.clientMessageId,
+          options.uploadedImages,
+        );
+        submitted = prepared instanceof Promise ? await prepared : prepared;
+      }
+      if (pendingRun.settled) {
+        throw new Error(`Agent ${agentId} run was canceled before its turn started`);
+      }
       const result = await agent.session.startTurn(effectivePrompt, toProviderRunOptions(options));
       if (pendingRun.settled) {
         this.clearPendingSubmittedPrompt(options);
         throw new Error(`Agent ${agentId} run was canceled before its turn started`);
       }
-      return { turnId: result.turnId, effectivePrompt };
+      return { turnId: result.turnId, effectivePrompt, submitted };
     } catch (error) {
       this.clearPendingSubmittedPrompt(options);
       if (error instanceof AgentTurnStartCanceledError) {
         if (!pendingRun.settled) {
-          if (options?.clientMessageId) {
-            await this.recordSubmittedPrompt(
-              agent,
-              effectivePrompt,
-              options.clientMessageId,
-              "rejected",
-              {
-                messageId: options.clientMessageId,
-                uploadedImages: options.uploadedImages,
-              },
-            );
-          }
+          await this.recordRejectedSubmittedPrompt(
+            agent,
+            submitted,
+            options?.clientMessageId,
+            options?.uploadedImages,
+            renderProviderPromptText(effectivePrompt),
+          );
           await this.handleStreamEvent(agent, {
             type: "turn_canceled",
             provider: agent.provider,
@@ -4640,18 +4766,13 @@ export class AgentManager {
       this.runs.settleForegroundStart(pendingRun, { status: "failed", error: errorMsg });
       try {
         // A terminal rejection belongs after the submitted prompt even though no provider turn exists.
-        if (options?.clientMessageId) {
-          await this.recordSubmittedPrompt(
-            agent,
-            effectivePrompt,
-            options.clientMessageId,
-            "rejected",
-            {
-              messageId: options.clientMessageId,
-              uploadedImages: options.uploadedImages,
-            },
-          );
-        }
+        await this.recordRejectedSubmittedPrompt(
+          agent,
+          submitted,
+          options?.clientMessageId,
+          options?.uploadedImages,
+          renderProviderPromptText(effectivePrompt),
+        );
         await this.handleStreamEvent(agent, {
           type: "turn_failed",
           provider: agent.provider,
@@ -4830,7 +4951,7 @@ export class AgentManager {
         yield canceledEvent;
         return;
       }
-      const { turnId, effectivePrompt } = startedTurn;
+      const { turnId, effectivePrompt, submitted } = startedTurn;
 
       if (isReplacement) {
         agent.pendingReplacement = false;
@@ -4858,30 +4979,24 @@ export class AgentManager {
               event.item.clientMessageId === options.clientMessageId,
           )
         : undefined;
-      if (options?.clientMessageId) {
+      if (options?.clientMessageId && submitted) {
         // Not awaited: the start is already settled, so awaiting would let live provider events
         // run ahead of the staged ones below. The timeline commits writes in call order, and
         // stream handling waits for it before publishing anything else.
         const clientMessageId = options.clientMessageId;
-        const write = this.recordSubmittedPrompt(
-          agent,
-          effectivePrompt,
-          clientMessageId,
-          "accepted",
-          {
-            messageId: clientMessageId,
-            turnId,
-            uploadedImages: options.uploadedImages,
-            providerMessageId:
-              stagedSubmittedPromptEcho?.item.type === "user_message"
-                ? stagedSubmittedPromptEcho.item.messageId
-                : undefined,
-            providerPromptText:
-              stagedSubmittedPromptEcho?.item.type === "user_message"
-                ? stagedSubmittedPromptEcho.item.text
-                : renderProviderPromptText(effectivePrompt),
-          },
-        ).finally(() => {
+        const write = this.recordSubmittedPrompt(agent, submitted, "accepted", {
+          messageId: clientMessageId,
+          turnId,
+          uploadedImages: options.uploadedImages,
+          providerMessageId:
+            stagedSubmittedPromptEcho?.item.type === "user_message"
+              ? stagedSubmittedPromptEcho.item.messageId
+              : undefined,
+          providerPromptText:
+            stagedSubmittedPromptEcho?.item.type === "user_message"
+              ? stagedSubmittedPromptEcho.item.text
+              : renderProviderPromptText(effectivePrompt),
+        }).finally(() => {
           this.pendingSubmittedPrompts.delete(clientMessageId);
         });
         this.trackTimelineWrite(agent.id, write);
@@ -5020,19 +5135,28 @@ export class AgentManager {
       return { status: "unavailable" };
     }
     const result = await this.runSteerAdmission(agent, expectedTurnId, async () => {
+      const submitted = options?.clientMessageId
+        ? await this.prepareSubmittedPrompt(
+            agentId,
+            prompt,
+            options.clientMessageId,
+            options.uploadedImages,
+          )
+        : undefined;
       const admission = await agent.session.steerActiveTurn!(prompt, {
         ...toProviderSteerOptions(options),
         expectedTurnId,
       });
       if (admission.status === "accepted") {
-        await this.recordAcceptedSteer(
+        await this.recordAcceptedSteer({
           agent,
-          prompt,
-          options?.clientMessageId,
+          submitted,
+          clientMessageId: options?.clientMessageId,
           expectedTurnId,
-          admission.providerMessageId,
-          options?.uploadedImages,
-        );
+          providerMessageId: admission.providerMessageId,
+          uploadedImages: options?.uploadedImages,
+          providerPromptText: renderProviderPromptText(prompt),
+        });
       }
       return admission;
     });
@@ -5061,19 +5185,28 @@ export class AgentManager {
 
     const result = agent.session.steerActiveTurn
       ? await this.runSteerAdmission(agent, expectedTurnId, async () => {
+          const submitted = options?.clientMessageId
+            ? await this.prepareSubmittedPrompt(
+                agentId,
+                prompt,
+                options.clientMessageId,
+                options.uploadedImages,
+              )
+            : undefined;
           const admission = await agent.session.steerActiveTurn!(prompt, {
             ...toProviderSteerOptions(options),
             expectedTurnId,
           });
           if (admission.status === "accepted") {
-            await this.recordAcceptedSteer(
+            await this.recordAcceptedSteer({
               agent,
-              prompt,
-              options?.clientMessageId,
+              submitted,
+              clientMessageId: options?.clientMessageId,
               expectedTurnId,
-              admission.providerMessageId,
-              options?.uploadedImages,
-            );
+              providerMessageId: admission.providerMessageId,
+              uploadedImages: options?.uploadedImages,
+              providerPromptText: renderProviderPromptText(prompt),
+            });
           }
           return admission;
         })
@@ -5250,21 +5383,32 @@ export class AgentManager {
     }
   }
 
-  private async recordAcceptedSteer(
-    agent: ActiveManagedAgent,
-    prompt: AgentPromptInput,
-    clientMessageId: string | undefined,
-    expectedTurnId: string,
-    providerMessageId: string | undefined,
-    uploadedImages?: readonly UploadedImage[],
-  ): Promise<void> {
-    if (!clientMessageId) {
+  private async recordAcceptedSteer(params: {
+    agent: ActiveManagedAgent;
+    submitted: SubmittedTimelineItem | undefined;
+    clientMessageId: string | undefined;
+    expectedTurnId: string;
+    providerMessageId: string | undefined;
+    uploadedImages?: readonly UploadedImage[];
+    providerPromptText?: string;
+  }): Promise<void> {
+    const {
+      agent,
+      submitted,
+      clientMessageId,
+      expectedTurnId,
+      providerMessageId,
+      uploadedImages,
+      providerPromptText,
+    } = params;
+    if (!clientMessageId || !submitted) {
       return;
     }
-    await this.recordSubmittedPrompt(agent, prompt, clientMessageId, "accepted", {
+    await this.recordSubmittedPrompt(agent, submitted, "accepted", {
       messageId: clientMessageId,
       turnId: expectedTurnId,
       uploadedImages,
+      ...(providerPromptText !== undefined ? { providerPromptText } : {}),
       ...(providerMessageId ? { providerMessageId } : {}),
     });
     this.emitState(agent);
@@ -6221,10 +6365,16 @@ export class AgentManager {
       // Opening notices belong once on a newly created timeline; imported and kept histories
       // already carry them.
       if (timelineInit.kind === "created") {
-        await this.timeline.append(
-          { agentId: managed.id },
-          projectImportedTimelineEntries(managed.provider, session.initialTimeline),
+        const initialEntries = projectImportedTimelineEntries(
+          managed.provider,
+          session.initialTimeline,
         );
+        for (const entry of initialEntries) {
+          entry.item = limitAgentTimelineItemContent(
+            await this.persistTimelineImages(managed.id, entry.item),
+          );
+        }
+        await this.timeline.append({ agentId: managed.id }, initialEntries);
       }
       this.refreshSessionPersistence(managed);
     }
@@ -6328,7 +6478,7 @@ export class AgentManager {
       await this.timeline.create(scope, { timestamp: now.toISOString() }, { inMemory });
       return { kind: "created" };
     }
-    const history = await this.readProviderHistory(session.streamHistory());
+    const history = await this.readProviderHistory(agentId, session.streamHistory());
     const result = await this.timeline.importHistory(scope, history.entries, {
       timestamp: now.toISOString(),
       inMemory,
@@ -6349,13 +6499,14 @@ export class AgentManager {
    * halfway changes nothing.
    */
   private async readProviderHistory(
+    agentId: string,
     stream: AsyncIterable<AgentStreamEvent>,
   ): Promise<ProviderHistory> {
     const history: ProviderHistory = { entries: [], subagents: [] };
     // Finds the footer row a replayed turn's stats belong on, by the same rule live turns use.
     const projection = new TimelineProjection();
     for await (const rawEvent of stream) {
-      const event = limitAgentStreamEventContent(rawEvent);
+      const event = limitAgentStreamEventContent(await this.prepareTimelineEvent(agentId, rawEvent));
       if (event.type === "provider_subagent") {
         history.subagents.push(event);
       } else if (event.type === "timeline") {
@@ -6821,7 +6972,7 @@ export class AgentManager {
     event: AgentStreamEvent,
     options?: HandleStreamEventOptions,
   ): Promise<boolean> {
-    event = limitAgentStreamEventContent(event);
+    event = limitAgentStreamEventContent(await this.prepareTimelineEvent(agent.id, event));
     const identified = attachManagedTurnIdentity(agent, event, options?.fromHistory === true);
     event = identified.event;
     const eventTurnId = identified.turnId;
@@ -7540,8 +7691,7 @@ export class AgentManager {
 
   private async recordSubmittedPrompt(
     agent: ActiveManagedAgent,
-    prompt: AgentPromptInput,
-    clientMessageId: string,
+    submitted: SubmittedTimelineItem,
     outcome: "accepted" | "rejected",
     options?: {
       messageId?: string;
@@ -7551,15 +7701,15 @@ export class AgentManager {
       uploadedImages?: readonly UploadedImage[];
     },
   ): Promise<void> {
-    const images = options?.uploadedImages ? [...options.uploadedImages] : [];
+    const images =
+      submitted.images ??
+      (options?.uploadedImages?.length ? [...options.uploadedImages] : undefined);
     const items = projectAgentMessages({
-      type: "user_message",
-      text: submittedPromptText(prompt),
-      clientMessageId,
-      ...(images.length > 0 ? { images } : {}),
+      ...submitted,
+      ...(images?.length ? { images } : {}),
       ...(options?.messageId ? { messageId: options.messageId } : {}),
     });
-    const providerPromptText = options?.providerPromptText ?? renderProviderPromptText(prompt);
+    const providerPromptText = options?.providerPromptText ?? submitted.text;
     const writes: Promise<void>[] = [];
     for (const item of items) {
       // Human attempts stay in history on rejection; delivery notifications require acceptance.
@@ -7631,6 +7781,10 @@ export class AgentManager {
       await this.timeline.attachProviderMessageId(scope, clientMessageId, messageId, {
         providerPromptText: item.text,
       });
+      // A confirmed echo can add native identity and original attachment data to the handle.
+      // Persist it now even if this turn has not completed yet.
+      this.refreshSessionPersistence(agent);
+      this.enqueueBackgroundPersist(agent);
     }
     return true;
   }

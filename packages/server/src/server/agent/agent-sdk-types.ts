@@ -5,11 +5,14 @@ import type {
   AgentOptionToggleControl,
   AgentProviderNotice,
   AgentTaskItem,
+  AgentTimelineImage,
+  AgentTimelineImageReference,
   JsonValue,
   ProviderOptions,
   ProviderSwitchContextSummary,
   ProviderSwitchTimelineItem,
   ToolPolicy,
+  UploadedImage,
 } from "@getpaseo/protocol/agent-types";
 import type { AgentMessage } from "@getpaseo/protocol/agent-message";
 import type { AgentAttachment, ProviderInstallationInspection } from "@getpaseo/protocol/messages";
@@ -427,7 +430,14 @@ export interface PluginTimelineItem {
 }
 
 export type AgentTimelineItem =
-  | { type: "user_message"; text: string; messageId?: string; clientMessageId?: string }
+  | {
+      type: "user_message";
+      text: string;
+      messageId?: string;
+      clientMessageId?: string;
+      images?: (UploadedImage | AgentTimelineImage)[];
+      imageRefs?: AgentTimelineImageReference[];
+    }
   | { type: "assistant_message"; text: string; messageId?: string }
   | { type: "reasoning"; text: string }
   | ToolCallTimelineItem
