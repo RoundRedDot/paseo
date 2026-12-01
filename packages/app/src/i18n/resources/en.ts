@@ -2436,7 +2436,8 @@ export const en = {
   turnSummary: {
     details: "View turn details",
     sentBy: "Sent by {{name}}",
-    showMore: "Show more",
+    showMore: "Show all",
+    showAllLines: "Show all · {{lines}} lines",
     showLess: "Show less",
   },
   toolCallGroup: {

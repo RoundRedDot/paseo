@@ -47,6 +47,7 @@ const pinnedTheme = {
   borderWidth: { 1: 1 },
   spacing: [0, 4, 8, 12, 16, 20, 24, 28, 32],
   fontSize: {
+    content: 16,
     xs: 12,
     sm: 14,
     base: 16,

@@ -2382,7 +2382,8 @@ export const zhCN: TranslationResources = {
   turnSummary: {
     details: "查看轮次详情",
     sentBy: "由 {{name}} 发送",
-    showMore: "展开",
+    showMore: "展开全部",
+    showAllLines: "展开全部 · 共 {{lines}} 行",
     showLess: "收起",
   },
   toolCallGroup: {

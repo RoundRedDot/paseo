@@ -2460,7 +2460,8 @@ export const fr: TranslationResources = {
   turnSummary: {
     details: "Voir les détails du tour",
     sentBy: "Envoyé par {{name}}",
-    showMore: "Afficher plus",
+    showMore: "Tout afficher",
+    showAllLines: "Tout afficher · Lignes : {{lines}}",
     showLess: "Afficher moins",
   },
   toolCallGroup: {

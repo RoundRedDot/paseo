@@ -29,16 +29,14 @@ afterEach(() => {
 });
 
 const longText = Array.from({ length: 60 }, (_, line) => `Line ${line + 1}`).join("\n");
-const preLine = { whiteSpace: "pre-line" } as const;
+const attachmentStyle = { height: 260 };
 const view = () => within(container);
 
 function renderMessage(expansion: UserMessageExpansion) {
   act(() =>
     root.render(
       <UserMessageExpansionContext.Provider value={expansion}>
-        <MessagePreview itemId="message-1">
-          <span style={preLine}>{longText}</span>
-        </MessagePreview>
+        <MessagePreview itemId="message-1" text={longText} />
       </UserMessageExpansionContext.Provider>,
     ),
   );
@@ -57,18 +55,53 @@ describe("long user message preview", () => {
     renderMessage(createUserMessageExpansion());
 
     // Nothing has painted yet: whatever is in the DOM now is the first frame.
-    expect(view().getByRole("button", { name: "Show more" })).toBeTruthy();
+    expect(view().getByRole("button", { name: "Show all · 60 lines" })).toBeTruthy();
     const firstFrameHeight = container.getBoundingClientRect().height;
 
     await waitForLayout();
-    expect(view().getByRole("button", { name: "Show more" })).toBeTruthy();
+    expect(view().getByRole("button", { name: "Show all · 60 lines" })).toBeTruthy();
     expect(container.getBoundingClientRect().height).toBe(firstFrameHeight);
+  });
+
+  it("counts the wrapped text again after a resize, excluding the attachment height", async () => {
+    const text = "Wrapping words ".repeat(90);
+    const expansion = createUserMessageExpansion();
+    const renderAttachment = (message?: string) =>
+      act(() =>
+        root.render(
+          <UserMessageExpansionContext.Provider value={expansion}>
+            <MessagePreview itemId="with-file" text={message}>
+              <div style={attachmentStyle} />
+            </MessagePreview>
+          </UserMessageExpansionContext.Provider>,
+        ),
+      );
+    renderAttachment(text);
+    const displayedLines = () =>
+      Number(
+        view()
+          .getByRole("button")
+          .textContent!.match(/(\d+) lines/)![1],
+      );
+    const actualLines = () => {
+      const range = document.createRange();
+      range.selectNodeContents(container.querySelector('[data-message-text="true"]')!);
+      return new Set(Array.from(range.getClientRects(), (rect) => rect.top)).size;
+    };
+    const wide = actualLines();
+    expect(displayedLines()).toBe(wide);
+    container.style.width = "200px";
+    await waitForLayout();
+    expect(actualLines()).toBeGreaterThan(wide);
+    expect(displayedLines()).toBe(actualLines());
+    renderAttachment();
+    expect(view().getByRole("button", { name: /^Show all$/ })).toBeTruthy();
   });
 
   it("paints the user's expanded choice when the row remounts", async () => {
     const expansion = createUserMessageExpansion();
     renderMessage(expansion);
-    act(() => view().getByRole("button", { name: "Show more" }).click());
+    act(() => view().getByRole("button", { name: "Show all · 60 lines" }).click());
     await waitForLayout();
     const expandedHeight = container.getBoundingClientRect().height;
 

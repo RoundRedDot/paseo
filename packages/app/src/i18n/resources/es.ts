@@ -2462,7 +2462,8 @@ export const es: TranslationResources = {
   turnSummary: {
     details: "Ver detalles del turno",
     sentBy: "Enviado por {{name}}",
-    showMore: "Mostrar más",
+    showMore: "Mostrar todo",
+    showAllLines: "Mostrar todo · Líneas: {{lines}}",
     showLess: "Mostrar menos",
   },
   toolCallGroup: {

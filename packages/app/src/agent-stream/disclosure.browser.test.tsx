@@ -75,8 +75,6 @@ function mountRow(rowId: string, isApplied: () => boolean, children: ReactNode) 
 
 const view = () => within(container);
 
-const preLine = { whiteSpace: "pre-line" } as const;
-
 describe("timeline disclosures hold their row", () => {
   it("routes user message show more and show less through the row's hold", () => {
     const longText = Array.from({ length: 60 }, (_, line) => `Line ${line + 1}`).join("\n");
@@ -85,17 +83,15 @@ describe("timeline disclosures hold their row", () => {
       "message-1",
       () => view().queryByRole("button", { name: "Show less" }) !== null,
       <UserMessageExpansionContext.Provider value={expansion}>
-        <MessagePreview itemId="message-1">
-          <span style={preLine}>{longText}</span>
-        </MessagePreview>
+        <MessagePreview itemId="message-1" text={longText} />
       </UserMessageExpansionContext.Provider>,
     );
 
-    act(() => view().getByRole("button", { name: "Show more" }).click());
+    act(() => view().getByRole("button", { name: "Show all · 60 lines" }).click());
     expect(view().getByRole("button", { name: "Show less" })).toBeTruthy();
 
     act(() => view().getByRole("button", { name: "Show less" }).click());
-    expect(view().getByRole("button", { name: "Show more" })).toBeTruthy();
+    expect(view().getByRole("button", { name: "Show all · 60 lines" })).toBeTruthy();
 
     expect(holds).toEqual([
       // Show more sits under the text it opens.

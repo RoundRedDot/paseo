@@ -104,39 +104,24 @@ async function groupedToolsInsideLatestTurn(page: Page): Promise<string[]> {
   });
 }
 
-async function expectCompactMessageToggle(prompt: Locator, label: string) {
-  const button = prompt.getByRole("button", { name: label, exact: true });
-  const text = prompt.getByText(label, { exact: true });
-  await expect
-    .poll(
-      async () => {
-        const control = (await button.boundingBox())!;
-        const glyphs = (await text.boundingBox())!;
-        return control.height - glyphs.height;
-      },
-      { message: "The inline toggle adds no vertical space beyond its text" },
-    )
-    .toBe(0);
-}
-
 async function expandAndCollapseLongPrompt(page: Page) {
   const prompt = page.getByTestId("user-message").last();
   const before = await prompt.boundingBox();
   const text = prompt.locator('[data-message-text="true"]');
-  const messageLeft = (await text.boundingBox())!.x;
+  const toggle = prompt.getByRole("button", { name: /^Show all · \d+ lines$/ });
+  await expect(toggle).toHaveCSS("padding", "3px 8px");
+  await expect(toggle.locator("svg")).toHaveCount(1);
   await expect
-    .poll(async () => (await prompt.getByText("Show more", { exact: true }).boundingBox())!.x)
-    .toBe(messageLeft);
-  await expectCompactMessageToggle(prompt, "Show more");
-  await prompt.getByRole("button", { name: "Show more", exact: true }).click();
+    .poll(async () => (await toggle.boundingBox())!.x)
+    .toBe((await text.boundingBox())!.x);
+  const rest = await toggle.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await toggle.hover();
+  await expect(toggle).not.toHaveCSS("background-color", rest);
+  await toggle.click();
   await expect(prompt.getByRole("button", { name: "Show less", exact: true })).toBeVisible();
-  await expect
-    .poll(async () => (await prompt.getByText("Show less", { exact: true }).boundingBox())!.x)
-    .toBe(messageLeft);
   await expect
     .poll(async () => (await prompt.boundingBox())?.height ?? 0)
     .toBeGreaterThan(before!.height);
-  await expectCompactMessageToggle(prompt, "Show less");
   await prompt.getByRole("button", { name: "Show less", exact: true }).click();
   await expect.poll(async () => (await prompt.boundingBox())?.height ?? 0).toBe(before!.height);
   await prompt.scrollIntoViewIfNeeded();
@@ -472,7 +457,7 @@ async function watchReceivedMessagePreview(page: Page, senderLabel: string): Pro
       if (!running) return;
       const bubble = findBubble();
       const fade = bubble?.querySelector("svg") ?? null;
-      if (!fade || !bubble?.textContent?.includes("Show more")) framesWithoutClip.push(frame);
+      if (!fade || !bubble?.textContent?.includes("Show all ·")) framesWithoutClip.push(frame);
       else if (fade !== initialFade) framesRemounted.push(frame);
       frame += 1;
       requestAnimationFrame(sample);
@@ -516,7 +501,7 @@ test("opening a turn keeps the received message above it clipped on every frame"
     const bubble = page
       .getByTestId("user-message")
       .filter({ has: page.getByRole("button", { name: "Sent by Reviewer", exact: true }) });
-    await expect(bubble.getByRole("button", { name: "Show more", exact: true })).toBeVisible();
+    await expect(bubble.getByRole("button", { name: /^Show all · \d+ lines$/ })).toBeVisible();
 
     await watchReceivedMessagePreview(page, "Sent by Reviewer");
     await page

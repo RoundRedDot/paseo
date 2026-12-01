@@ -2446,7 +2446,8 @@ export const ptBR: TranslationResources = {
   turnSummary: {
     details: "Ver detalhes do turno",
     sentBy: "Enviado por {{name}}",
-    showMore: "Mostrar mais",
+    showMore: "Mostrar tudo",
+    showAllLines: "Mostrar tudo · Linhas: {{lines}}",
     showLess: "Mostrar menos",
   },
   toolCallGroup: {

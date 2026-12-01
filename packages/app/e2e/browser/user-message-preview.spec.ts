@@ -40,7 +40,9 @@ async function recordPreviewFrames(page: Page) {
           preview = preview.parentElement;
         }
         const control = [...row.querySelectorAll("*")].find(
-          (node) => node.children.length === 0 && /^Show (more|less)$/.test(node.textContent ?? ""),
+          (node) =>
+            node.children.length === 0 &&
+            /^Show (all · \d+ lines|less)$/.test(node.textContent ?? ""),
         );
         const frame = {
           height: Math.round(rect.height),
@@ -58,11 +60,13 @@ async function recordPreviewFrames(page: Page) {
 
 async function expectPaintedCollapsedFromFirstFrame(page: Page, name: string) {
   const message = page.getByTestId("user-message").filter({ hasText: `${name} line 1` });
-  await expect(message.getByRole("button", { name: "Show more" })).toBeVisible();
+  await expect(message.getByRole("button", { name: "Show all · 40 lines" })).toBeVisible();
   // Let any late measurement land before reading the frames.
   await page.waitForTimeout(500);
   const frames = await page.evaluate((key) => window.__previewFrames?.[key] ?? [], name);
-  expect(frames).toEqual([{ height: expect.any(Number), fade: true, control: "Show more" }]);
+  expect(frames).toEqual([
+    { height: expect.any(Number), fade: true, control: "Show all · 40 lines" },
+  ]);
 }
 
 test.describe("long user message preview", () => {

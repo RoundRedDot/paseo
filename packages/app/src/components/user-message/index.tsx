@@ -1,5 +1,11 @@
 import { useState, useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { View, type LayoutChangeEvent, type ViewStyle } from "react-native";
+import {
+  Text,
+  View,
+  type TextLayoutEvent,
+  type LayoutChangeEvent,
+  type ViewStyle,
+} from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { useTranslation } from "react-i18next";
 import type { AgentMessage } from "@getpaseo/protocol/agent-message";
@@ -8,10 +14,15 @@ import { EdgeFade } from "@/components/ui/edge-fade";
 import { useProviderIcon } from "@/components/provider-icons";
 import { useSessionStore } from "@/stores/session-store";
 import { navigateToAgent } from "@/utils/navigate-to-agent";
-import { isNative } from "@/constants/platform";
+import { AppearanceText } from "@/appearance/text";
+import { ChevronsDown, ChevronsUp } from "lucide-react-native";
+import { isNative, isWeb } from "@/constants/platform";
 import { useDisclosureHold } from "@/agent-stream/disclosure";
 import { useUserMessageExpanded } from "./expansion-context";
 
+const renderDown = (color: string) => <ChevronsDown size={14} color={color} />;
+const renderUp = (color: string) => <ChevronsUp size={14} color={color} />;
+const MESSAGE_TEXT_DATASET = { messageText: "true" };
 const PREVIEW_HEIGHT = 240;
 // Show more and show less sit under the text they open and close.
 const TRIGGER_BELOW_CONTENT = { triggerEdge: "bottom" } as const;
@@ -23,10 +34,27 @@ const previewStyle: ViewStyle = {
 };
 
 /** Caps a long message at the preview height, with a control to read the rest. */
-export function MessagePreview({ itemId, children }: { itemId: string; children: ReactNode }) {
+export function MessagePreview({
+  itemId,
+  text,
+  children,
+}: {
+  itemId: string;
+  text?: string;
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   const { expanded, toggle: toggleExpanded } = useUserMessageExpanded(itemId);
   const bodyRef = useRef<View>(null);
+  const textRef = useRef<Text>(null);
+  const [lines, setLines] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const measureWebLines = useCallback(() => {
+    if (!isWeb || !textRef.current) return;
+    const element = textRef.current as unknown as HTMLElement;
+    const height = element.getBoundingClientRect().height;
+    if (height > 0) setLines(Math.round(height / parseFloat(getComputedStyle(element).lineHeight)));
+  }, []);
   const [overflowing, setOverflowing] = useState(false);
   // A hidden panel lays out at zero height, which says nothing about the message.
   const applyBodyHeight = useCallback((height: number) => {
@@ -36,7 +64,8 @@ export function MessagePreview({ itemId, children }: { itemId: string; children:
   // the first frame already shows the fade and the control. `onLayout` only lands after paint.
   useLayoutEffect(() => {
     applyBodyHeight(bodyRef.current!.getBoundingClientRect().height);
-  }, [applyBodyHeight]);
+    measureWebLines();
+  }, [applyBodyHeight, measureWebLines, text]);
   const measure = useCallback(
     (event: LayoutChangeEvent) => applyBodyHeight(event.nativeEvent.layout.height),
     [applyBodyHeight],
@@ -47,26 +76,54 @@ export function MessagePreview({ itemId, children }: { itemId: string; children:
     [hold, toggleExpanded],
   );
   const accessibilityState = useMemo(() => ({ expanded }), [expanded]);
+  const enter = useCallback(() => setHovered(true), []);
+  const leave = useCallback(() => setHovered(false), []);
+  const measureNativeLines = useCallback(
+    (event: TextLayoutEvent) => setLines(event.nativeEvent.lines.length),
+    [],
+  );
+  const collapsedLabel =
+    text && lines > 0 ? t("turnSummary.showAllLines", { lines }) : t("turnSummary.showMore");
   return (
     <>
       <View style={!expanded && previewStyle}>
         <View ref={bodyRef} style={styles.body} onLayout={measure}>
           {children}
+          {text ? (
+            <AppearanceText
+              ref={textRef}
+              selectable
+              style={styles.text}
+              dataSet={MESSAGE_TEXT_DATASET}
+              onLayout={isWeb ? measureWebLines : undefined}
+              onTextLayout={isNative ? measureNativeLines : undefined}
+            >
+              {text}
+            </AppearanceText>
+          ) : null}
         </View>
         {overflowing && !expanded ? (
           <EdgeFade edge="bottom" solidFraction={0} backdrop="surface3" style={styles.fade} />
         ) : null}
       </View>
       {overflowing ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          style={[styles.toggle, expanded && styles.expandedToggle]}
-          accessibilityState={accessibilityState}
-          onPress={toggle}
+        <View
+          style={[styles.toggleRow, expanded && styles.expandedToggle]}
+          onPointerEnter={enter}
+          onPointerLeave={leave}
         >
-          {t(expanded ? "turnSummary.showLess" : "turnSummary.showMore")}
-        </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            accessibilityState={accessibilityState}
+            hitSlop={4}
+            leftIcon={expanded ? renderUp : renderDown}
+            style={[styles.toggle, hovered && styles.activeToggle]}
+            onPress={toggle}
+          >
+            {expanded ? t("turnSummary.showLess") : collapsedLabel}
+          </Button>
+        </View>
       ) : null}
     </>
   );
@@ -110,10 +167,30 @@ export function MessageSender({
 }
 
 const styles = StyleSheet.create((theme) => ({
+  text: {
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.content,
+    ...(isWeb
+      ? {
+          lineHeight: Math.round(theme.fontSize.content * 1.4),
+          overflowWrap: "anywhere" as const,
+        }
+      : {}),
+  },
   body: { flexShrink: 0 },
   sender: { paddingRight: 0, borderRightWidth: 0, maxWidth: "100%" },
   senderText: { flexShrink: 1 },
-  toggle: { alignSelf: "flex-start", paddingHorizontal: 0, minHeight: 0, borderWidth: 0 },
+  toggle: {
+    alignSelf: "flex-start",
+    minHeight: 0,
+    borderWidth: 0,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  activeToggle: { backgroundColor: theme.colors.surface4 },
+  toggleRow: { alignSelf: "flex-start" },
   expandedToggle: { marginTop: theme.spacing[2] },
   fade: { position: "absolute", bottom: 0, left: 0, right: 0, height: theme.spacing[12] },
 }));

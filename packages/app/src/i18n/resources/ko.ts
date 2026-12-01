@@ -2418,7 +2418,8 @@ export const ko: TranslationResources = {
   turnSummary: {
     details: "턴 세부 정보 보기",
     sentBy: "{{name}}이(가) 보냄",
-    showMore: "더 보기",
+    showMore: "모두 표시",
+    showAllLines: "모두 표시 · 총 {{lines}}줄",
     showLess: "접기",
   },
   toolCallGroup: {

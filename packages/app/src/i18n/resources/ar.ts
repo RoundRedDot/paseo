@@ -2406,7 +2406,8 @@ export const ar: TranslationResources = {
   turnSummary: {
     details: "عرض تفاصيل الجولة",
     sentBy: "أرسلها {{name}}",
-    showMore: "عرض المزيد",
+    showMore: "عرض الكل",
+    showAllLines: "عرض الكل · عدد الأسطر: {{lines}}",
     showLess: "عرض أقل",
   },
   toolCallGroup: {

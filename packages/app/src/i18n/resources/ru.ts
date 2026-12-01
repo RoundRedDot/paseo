@@ -2447,7 +2447,8 @@ export const ru: TranslationResources = {
   turnSummary: {
     details: "Показать подробности хода",
     sentBy: "Отправлено агентом {{name}}",
-    showMore: "Показать больше",
+    showMore: "Показать всё",
+    showAllLines: "Показать всё · Строк: {{lines}}",
     showLess: "Свернуть",
   },
   toolCallGroup: {

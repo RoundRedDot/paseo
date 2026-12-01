@@ -2430,7 +2430,8 @@ export const ja: TranslationResources = {
   turnSummary: {
     details: "ターンの詳細を表示",
     sentBy: "{{name}} から送信",
-    showMore: "もっと見る",
+    showMore: "すべて表示",
+    showAllLines: "すべて表示 · 全 {{lines}} 行",
     showLess: "折りたたむ",
   },
   toolCallGroup: {
