@@ -83,7 +83,7 @@ export function assertToolFreeLaunch(input: {
       config.provider,
     );
   }
-  if (input.pluginToolCount > 0 || launchContext.paseoTools) {
+  if (input.pluginToolCount > 0 || launchContext.paseoTools || launchContext.voiceToolsEnabled) {
     throw new ToolFreeAgentError(
       "tools_attached",
       "Tools were attached to a tool-free agent",

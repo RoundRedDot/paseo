@@ -556,22 +556,20 @@ describe("Claude tool-free session, adversarial", () => {
   });
 
   test("a process another caller starts during the check is checked before it gets the prompt", async () => {
-    const binaryGates = [deferred<string>(), deferred<string>()];
-    let binaryCalls = 0;
+    const checkStarted = deferred();
     const checkHeld = deferred();
-    const { client, recorded } = toolFreeClient(
-      (launch) =>
-        launch === 0
-          ? {
-              override: {
-                initializationResult: async () => {
-                  await checkHeld.promise;
-                  return { hooks_applied: true, hook_on_failure_supported: true };
-                },
+    const { client, recorded } = toolFreeClient((launch) =>
+      launch === 0
+        ? {
+            override: {
+              initializationResult: async () => {
+                checkStarted.resolve();
+                await checkHeld.promise;
+                return { hooks_applied: true, hook_on_failure_supported: true };
               },
-            }
-          : { servers: [{ name: "late-plugin", status: "pending" }] },
-      () => binaryGates[binaryCalls++]!.promise,
+            },
+          }
+        : { servers: [{ name: "late-plugin", status: "pending" }] },
     );
     const session = await client.createSession(TOOL_FREE_CONFIG);
     try {
@@ -580,19 +578,16 @@ describe("Claude tool-free session, adversarial", () => {
         if (event.type === "turn_failed") events.push(event.error);
       });
       const turn = session.startTurn("Translate: canary-race");
-      await until(() => binaryCalls === 1);
-      const listing = session.listCommands?.();
-      await until(() => binaryCalls === 2);
-      binaryGates[0]!.resolve(process.execPath);
-      await until(() => recorded.options.length === 1);
-      binaryGates[1]!.resolve(process.execPath);
-      await until(() => recorded.options.length === 2);
+      await checkStarted.promise;
+      await session.setThinkingOption?.("high");
+      await session.listCommands?.();
+      expect(recorded.options).toHaveLength(2);
       checkHeld.resolve();
       await turn;
-      await listing?.catch(() => undefined);
       await until(() => events.length > 0);
       expect(events[0]).toContain("late-plugin");
     } finally {
+      checkHeld.resolve();
       await session.close();
     }
     expect(recorded.deliveredTo).toEqual([0, 0]);
@@ -617,38 +612,26 @@ describe("Claude tool-free review regressions", () => {
     for (let index = 0; index < microtasks; index += 1) await Promise.resolve();
   }
 
-  // Process 0 passes the check and, `offset` microtasks after its last answer, lets process 1
-  // finish launching. Process 1 has an MCP server, so it must never get the prompt.
-  function replacedAfter(offset: number, release: () => void) {
-    async function releaseLater(): Promise<void> {
-      await settle(offset);
-      release();
-    }
-    return (launch: number): SurfaceScript =>
-      launch === 0
-        ? {
-            override: {
-              getHooksListing: async () => {
-                void releaseLater();
-                return NO_HOOKS;
-              },
-            },
-          }
-        : { servers: [{ name: "unchecked", status: "pending" }] };
-  }
-
-  // The replacing process starts at every microtask offset after the checked process answers its
-  // last control request, so one run lands between the check returning and the prompt going out.
+  // A settings change makes a later command listing replace the query. Vary when the listing
+  // starts relative to the last answer in the tool-free check.
   test("a process that replaces the checked one at any later moment never gets the prompt", async () => {
     let replacedBeforeSend = 0;
     let sentToChecked = 0;
     for (let offset = 0; offset <= 40; offset += 1) {
-      const firstBinary = deferred<string>();
-      const secondBinary = deferred<string>();
-      let binaryCalls = 0;
-      const { client, recorded } = toolFreeClient(
-        replacedAfter(offset, () => secondBinary.resolve(process.execPath)),
-        () => (binaryCalls++ === 0 ? firstBinary.promise : secondBinary.promise),
+      const lastCheck = deferred();
+      const checkHeld = deferred();
+      const { client, recorded } = toolFreeClient((launch) =>
+        launch === 0
+          ? {
+              override: {
+                getHooksListing: async () => {
+                  lastCheck.resolve();
+                  await checkHeld.promise;
+                  return NO_HOOKS;
+                },
+              },
+            }
+          : { servers: [{ name: "unchecked", status: "pending" }] },
       );
       const session = await client.createSession(TOOL_FREE_CONFIG);
       try {
@@ -656,17 +639,14 @@ describe("Claude tool-free review regressions", () => {
         session.subscribe((event) => {
           if (event.type === "turn_failed") failed = true;
         });
-        // The turn launches process 0; a command listing started at the same time launches
-        // process 1, which replaces it at a moment set by `offset`.
         const starting = session.startTurn(`Translate: canary-${offset}`);
-        await until(() => binaryCalls === 1);
-        const listing = session.listCommands?.().catch(() => undefined);
-        await until(() => binaryCalls === 2);
-        firstBinary.resolve(process.execPath);
+        await lastCheck.promise;
+        await session.setThinkingOption?.("high");
+        checkHeld.resolve();
+        await settle(offset);
+        await session.listCommands?.();
         await starting;
-        await listing;
         await until(() => failed || recorded.promptsDelivered > 0);
-        expect(recorded.options).toHaveLength(2);
         expect({ offset, unchecked: recorded.deliveredTo[1] ?? 0 }).toEqual({
           offset,
           unchecked: 0,
@@ -674,6 +654,7 @@ describe("Claude tool-free review regressions", () => {
         if ((recorded.deliveredTo[0] ?? 0) > 0) sentToChecked += 1;
         else replacedBeforeSend += 1;
       } finally {
+        checkHeld.resolve();
         await session.close();
       }
     }
