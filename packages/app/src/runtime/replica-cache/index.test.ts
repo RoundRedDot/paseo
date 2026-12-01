@@ -1595,7 +1595,7 @@ it("cross-client inline images survive a durable timeline cache round trip", asy
     messageId: "image-message",
     text: "",
     timestamp: new Date("2026-10-12T00:00:00.000Z"),
-    timelineCursor: { epoch: "image-epoch", seq: 1 },
+    timelineCursor: { epoch: "image-epoch", seq: 1, anchorSeq: 1 },
     inlineImages: [{ data: "AA==", mimeType: "image/png" }],
   };
   const value = {
@@ -1620,7 +1620,7 @@ it("timeline image references survive a durable cache round trip", async () => {
         id: "image",
         text: "",
         timestamp: new Date("2026-10-12T00:00:00.000Z"),
-        timelineCursor: { epoch: "image-epoch", seq: 1 },
+        timelineCursor: { epoch: "image-epoch", seq: 1, anchorSeq: 1 },
         imageRefs: [{ id: "a".repeat(64), mimeType: "image/png", size: 307_200 }],
       },
     ],

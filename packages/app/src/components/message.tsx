@@ -15,6 +15,7 @@ import {
   AttachmentUriThumbnail,
 } from "@/components/attachment-pill";
 import { MarkdownRenderer } from "@/components/markdown/renderer";
+import { useRetainedPanelActive } from "@/components/retained-panel";
 import {
   isRewindableMessage,
   RewindMenu,

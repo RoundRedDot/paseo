@@ -15906,9 +15906,9 @@ test("image storage failure rejects the prompt before the provider starts", asyn
       ),
     ).rejects.toThrow("image storage failed");
     expect(startTurn).not.toHaveBeenCalled();
-    expect(
-      (await manager.getTimeline(agent.id)).some((item) => item.type === "user_message"),
-    ).toBe(false);
+    expect((await manager.getTimeline(agent.id)).some((item) => item.type === "user_message")).toBe(
+      false,
+    );
   } finally {
     await manager.closeAgent(agent.id);
     rmSync(workdir, { recursive: true, force: true });

@@ -4687,7 +4687,9 @@ test("captured Pi image history keeps canonical identities across disk reload an
       native.finishTurn(entries[entries.indexOf(entry) + 1].message);
       await run;
     }
-    const canonical = manager.getTimeline(agent.id).filter((item) => item.type === "user_message");
+    const canonical = (await manager.getTimeline(agent.id)).filter(
+      (item) => item.type === "user_message",
+    );
     expect(canonical).toHaveLength(2);
     expect(canonical.map((item) => item.imageRefs)).toEqual(
       await Promise.all(
@@ -4741,24 +4743,20 @@ test("captured Pi image history keeps canonical identities across disk reload an
     });
     await manager.resumeAgentFromPersistence(record.persistence, { cwd: workdir }, agent.id);
     expect(resumedPi.latestSession().messages).toEqual(entries.map((entry) => entry.message));
-    for (const force of [false, true]) {
-      await manager.hydrateTimelineFromProvider(agent.id, { force });
-      expect(manager.getTimeline(agent.id).filter((item) => item.type === "user_message")).toEqual(
-        canonical,
-      );
-      expect(
-        manager
-          .fetchTimeline(agent.id, { limit: 0 })
-          .rows.filter((row) => row.item.type === "user_message")
-          .map((row) => row.providerMessageId),
-      ).toEqual(users.map((entry) => entry.id));
-    }
+    expect(
+      (await manager.getTimeline(agent.id)).filter((item) => item.type === "user_message"),
+    ).toEqual(canonical);
+    expect(
+      (await manager.fetchTimeline(agent.id, { limit: 0 })).rows
+        .filter((row) => row.item.type === "user_message")
+        .map((row) => row.providerMessageId),
+    ).toEqual(users.map((entry) => entry.id));
     resumedPi.queueSessionSetup(setupReplay);
     await manager.reloadAgentSession(agent.id, undefined, { rehydrateFromDisk: true });
-    await manager.hydrateTimelineFromProvider(agent.id);
-    expect(manager.getTimeline(agent.id).filter((item) => item.type === "user_message")).toEqual(
-      canonical,
-    );
+    expect(await manager.reconcileProviderHistory(agent.id)).toEqual({ kind: "unchanged" });
+    expect(
+      (await manager.getTimeline(agent.id)).filter((item) => item.type === "user_message"),
+    ).toEqual(canonical);
     await manager.rewind(agent.id, "client-image-1", "conversation");
     expect(resumedPi.latestSession().treeNavigationRequests).toEqual([users[1].id]);
   } finally {

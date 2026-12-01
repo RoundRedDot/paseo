@@ -2,10 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { PromptImageUpload } from "@getpaseo/protocol/messages";
 
-export async function readUploadedImages(
-  paseoHome: string,
-  images: readonly PromptImageUpload[],
-) {
+export async function readUploadedImages(paseoHome: string, images: readonly PromptImageUpload[]) {
   return Promise.all(
     images.map(async (image) => {
       if (image.fileName === "." || image.fileName === ".." || /[\\/]/.test(image.fileName)) {

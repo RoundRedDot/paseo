@@ -125,7 +125,8 @@ describe("daemon E2E - timeline window", () => {
             },
           });
         }
-        const epoch = ctx.daemon.daemon.agentManager.fetchTimeline(agent.id, { limit: 1 }).epoch;
+        const epoch = (await ctx.daemon.daemon.agentManager.fetchTimeline(agent.id, { limit: 1 }))
+          .epoch;
         const page = await ctx.client.fetchAgentTimeline(agent.id, {
           direction,
           cursor: { epoch, seq: cursorSeq },
@@ -167,7 +168,8 @@ describe("daemon E2E - timeline window", () => {
           images: [image],
         });
       }
-      const epoch = ctx.daemon.daemon.agentManager.fetchTimeline(agent.id, { limit: 1 }).epoch;
+      const epoch = (await ctx.daemon.daemon.agentManager.fetchTimeline(agent.id, { limit: 1 }))
+        .epoch;
       const first = await ctx.client.fetchAgentTimeline(agent.id, {
         direction: "after",
         cursor: { epoch, seq: 0 },
@@ -227,7 +229,8 @@ describe("daemon E2E - timeline window", () => {
         ];
         for (const item of items)
           await ctx.daemon.daemon.agentManager.appendTimelineItem(agent.id, item);
-        const epoch = ctx.daemon.daemon.agentManager.fetchTimeline(agent.id, { limit: 1 }).epoch;
+        const epoch = (await ctx.daemon.daemon.agentManager.fetchTimeline(agent.id, { limit: 1 }))
+          .epoch;
         const page = await ctx.client.fetchAgentTimeline(agent.id, {
           direction,
           limit: 1,

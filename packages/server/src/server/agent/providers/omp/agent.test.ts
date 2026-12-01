@@ -116,7 +116,7 @@ test.each(["message ID", "branch lookup"])(
       await waitForImmediate();
       await manager.flush();
       await storage.flush();
-      expect(manager.fetchTimeline(agent.id, { limit: 0 }).rows[0].providerMessageId).toBe(
+      expect((await manager.fetchTimeline(agent.id, { limit: 0 })).rows[0].providerMessageId).toBe(
         entry.id,
       );
       // Confirmation must reach disk before turn completion, not only on graceful close.
@@ -130,9 +130,9 @@ test.each(["message ID", "branch lookup"])(
       native.finishTurn();
       await run;
       run = undefined;
-      const canonical = manager
-        .getTimeline(agent.id)
-        .filter((item) => item.type === "user_message");
+      const canonical = (await manager.getTimeline(agent.id)).filter(
+        (item) => item.type === "user_message",
+      );
       const imageRef = await new TimelineImageStore(root).put(agent.id, {
         bytes: Buffer.from(imageHistory.originalImage.data, "base64"),
         mimeType: imageHistory.originalImage.mimeType,
@@ -175,25 +175,22 @@ test.each(["message ID", "branch lookup"])(
           { purpose },
         );
         expect(restoredRuntime.allSessions()).toHaveLength(purpose === "history" ? 0 : 1);
-        for (const force of [false, true]) {
-          await manager.hydrateTimelineFromProvider(agent.id, { force });
-          expect(
-            manager.getTimeline(agent.id).filter((item) => item.type === "user_message"),
-            `purpose=${purpose} force=${force}`,
-          ).toEqual(canonical);
-          expect(manager.fetchTimeline(agent.id, { limit: 0 }).rows).toMatchObject([
-            {
-              providerMessageId: entry.id,
-              item: canonical[0],
-            },
-          ]);
-        }
+        expect(
+          (await manager.getTimeline(agent.id)).filter((item) => item.type === "user_message"),
+          `purpose=${purpose}`,
+        ).toEqual(canonical);
+        expect((await manager.fetchTimeline(agent.id, { limit: 0 })).rows).toMatchObject([
+          {
+            providerMessageId: entry.id,
+            item: canonical[0],
+          },
+        ]);
         if (purpose === "interactive") {
           restoredRuntime.queueSessionSetup(setupRuntime);
           await manager.reloadAgentSession(agent.id, undefined, { rehydrateFromDisk: true });
-          await manager.hydrateTimelineFromProvider(agent.id);
+          expect(await manager.reconcileProviderHistory(agent.id)).toEqual({ kind: "unchanged" });
           expect(
-            manager.getTimeline(agent.id).filter((item) => item.type === "user_message"),
+            (await manager.getTimeline(agent.id)).filter((item) => item.type === "user_message"),
           ).toEqual(canonical);
           await manager.rewind(agent.id, imageHistory.clientMessageId, "conversation");
           expect(restoredRuntime.latestSession().branchRequests).toEqual([entry.id]);

@@ -980,6 +980,26 @@ function toTimelineEntry(event: Extract<AgentStreamEvent, { type: "timeline" }>)
   };
 }
 
+function toProviderHistoryEntry(
+  event: Extract<AgentStreamEvent, { type: "timeline" }>,
+): TimelineEntry {
+  const entry = toTimelineEntry(event);
+  const { item } = entry;
+  if (
+    (event.provider === "omp" || event.provider === "pi") &&
+    item.type === "user_message" &&
+    item.clientMessageId &&
+    item.messageId
+  ) {
+    return {
+      ...entry,
+      item: { ...item, messageId: item.clientMessageId },
+      providerMessageId: item.messageId,
+    };
+  }
+  return entry;
+}
+
 /** The live event that publishes a row committed from provider history. */
 function historyEvent(provider: AgentProvider, commit: TimelineCommit): AgentStreamEvent {
   return {
@@ -4684,6 +4704,44 @@ export class AgentManager {
     }
   }
 
+  private recordAcceptedForegroundPrompt(params: {
+    agent: ActiveManagedAgent;
+    submitted: SubmittedTimelineItem | undefined;
+    clientMessageId: string | undefined;
+    turnId: string;
+    effectivePrompt: AgentPromptInput;
+    uploadedImages?: readonly UploadedImage[];
+    stagedEcho: Extract<AgentStreamEvent, { type: "timeline" }> | undefined;
+  }): void {
+    const {
+      agent,
+      submitted,
+      clientMessageId,
+      turnId,
+      effectivePrompt,
+      uploadedImages,
+      stagedEcho,
+    } = params;
+    if (!clientMessageId || !submitted) return;
+    // Not awaited: the start is already settled, so awaiting would let live provider events
+    // run ahead of the staged ones below. The timeline commits writes in call order, and
+    // stream handling waits for it before publishing anything else.
+    const write = this.recordSubmittedPrompt(agent, submitted, "accepted", {
+      messageId: clientMessageId,
+      turnId,
+      uploadedImages,
+      providerMessageId:
+        stagedEcho?.item.type === "user_message" ? stagedEcho.item.messageId : undefined,
+      providerPromptText:
+        stagedEcho?.item.type === "user_message"
+          ? stagedEcho.item.text
+          : renderProviderPromptText(effectivePrompt),
+    }).finally(() => {
+      this.pendingSubmittedPrompts.delete(clientMessageId);
+    });
+    this.trackTimelineWrite(agent.id, write);
+  }
+
   private async startPendingForegroundTurn(params: {
     agent: ActiveManagedAgent;
     agentId: string;
@@ -4979,28 +5037,15 @@ export class AgentManager {
               event.item.clientMessageId === options.clientMessageId,
           )
         : undefined;
-      if (options?.clientMessageId && submitted) {
-        // Not awaited: the start is already settled, so awaiting would let live provider events
-        // run ahead of the staged ones below. The timeline commits writes in call order, and
-        // stream handling waits for it before publishing anything else.
-        const clientMessageId = options.clientMessageId;
-        const write = this.recordSubmittedPrompt(agent, submitted, "accepted", {
-          messageId: clientMessageId,
-          turnId,
-          uploadedImages: options.uploadedImages,
-          providerMessageId:
-            stagedSubmittedPromptEcho?.item.type === "user_message"
-              ? stagedSubmittedPromptEcho.item.messageId
-              : undefined,
-          providerPromptText:
-            stagedSubmittedPromptEcho?.item.type === "user_message"
-              ? stagedSubmittedPromptEcho.item.text
-              : renderProviderPromptText(effectivePrompt),
-        }).finally(() => {
-          this.pendingSubmittedPrompts.delete(clientMessageId);
-        });
-        this.trackTimelineWrite(agent.id, write);
-      }
+      this.recordAcceptedForegroundPrompt({
+        agent,
+        submitted,
+        clientMessageId: options?.clientMessageId,
+        turnId,
+        effectivePrompt,
+        uploadedImages: options?.uploadedImages,
+        stagedEcho: stagedSubmittedPromptEcho,
+      });
       for (const stagedEvent of pendingRun.stagedEvents.splice(0)) {
         const isAcceptedTurnStart =
           stagedEvent.type === "turn_started" && getAgentStreamEventTurnId(stagedEvent) === turnId;
@@ -6506,12 +6551,14 @@ export class AgentManager {
     // Finds the footer row a replayed turn's stats belong on, by the same rule live turns use.
     const projection = new TimelineProjection();
     for await (const rawEvent of stream) {
-      const event = limitAgentStreamEventContent(await this.prepareTimelineEvent(agentId, rawEvent));
+      const event = limitAgentStreamEventContent(
+        await this.prepareTimelineEvent(agentId, rawEvent),
+      );
       if (event.type === "provider_subagent") {
         history.subagents.push(event);
       } else if (event.type === "timeline") {
         for (const item of projectAgentMessages(event.item)) {
-          history.entries.push(toTimelineEntry({ ...event, item }));
+          history.entries.push(toProviderHistoryEntry({ ...event, item }));
           projection.append({
             seq: history.entries.length,
             timestamp: event.timestamp ?? "",
