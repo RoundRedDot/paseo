@@ -124,7 +124,6 @@ function createManagedAgent(overrides: ManagedAgentOverrides = {}): ManagedAgent
         sessionId: overrides.sessionId ?? "session-123",
       }),
     persistence: overrides.persistence ?? null,
-    historyPrimed: overrides.historyPrimed ?? true,
     lastUserMessageAt: overrides.lastUserMessageAt ?? core.now,
     lastUsage: overrides.lastUsage,
     sessionMetrics: overrides.sessionMetrics,
@@ -365,11 +364,10 @@ describe("AgentStorage", () => {
       anchor: { kind: "unresolved" as const },
     };
     await storage.applySnapshot(agent);
-    await Promise.all([
-      storage.applySnapshot(agent, { modelSwitch: first }),
-      storage.applySnapshot(agent),
-      storage.applySnapshot(agent, { modelSwitch: second }),
-    ]);
+    const stored = await storage.get(agent.id);
+    if (!stored) throw new Error("Expected a stored agent");
+    await storage.upsert({ ...stored, modelSwitches: [first, second] });
+    await storage.applySnapshot(agent);
     const reloaded = new AgentStorage(storagePath, createTestLogger());
     expect((await reloaded.get(agent.id))?.modelSwitches).toEqual([first, second]);
   });

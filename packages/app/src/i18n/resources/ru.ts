@@ -174,6 +174,26 @@ export const ru: TranslationResources = {
       dictation: "Диктовка",
       interruptBeforeVoice: "Остановите агента перед запуском голосового режима",
     },
+    queue: {
+      title: "Сообщения в очереди",
+      edit: "Изменить сообщение в очереди",
+      sendNow: "Отправить сообщение из очереди сейчас",
+      cancel: "Отменить сообщение в очереди",
+      paused: "Очередь приостановлена, пока вы не отправите сообщение",
+      sentBy: "Отправитель: {{title}}",
+      agentFinished: "{{title}}: готово",
+      agentErrored: "{{title}}: ошибка",
+      agentNeedsPermission: "{{title}}: нужно разрешение",
+      agentClosed: "{{title}}: закрыт",
+      changeRequestUpdate: "Обновление PR",
+      changeRequestUpdate_mr: "Обновление MR",
+      switchesTo: "Переключится на {{provider}}",
+      attachmentCount_one: "Вложений: {{count}}",
+      attachmentCount_other: "Вложений: {{count}}",
+      alreadySending: "Сообщение уже отправляется",
+      loadFailed: "Не удалось загрузить очередь",
+      retry: "Повторить",
+    },
     attachments: {
       addImage: "Добавить изображение",
       pasteImage: "Вставить изображение",
@@ -182,9 +202,8 @@ export const ru: TranslationResources = {
       addIssueOrPr_mr: "Добавить проблему или MR",
       dropImagesHere: "Скиньте изображения сюда",
       dropFilesHere: "Переместите файлы сюда",
-      editQueuedMessage: "Изменить сообщение из очереди",
-      sendQueuedMessageNow: "Отправить сообщение из очереди сейчас",
       openImage: "Открыть прикрепленное изображение",
+      removeAttachment: "Удалить вложение",
       removeImage: "Удалить прикрепленное изображение",
       removeFile: "Удалить прикрепленный файл",
       openGithub: "Открыть {{kind}} {{number}}",
@@ -196,6 +215,7 @@ export const ru: TranslationResources = {
       removeReview: "Удалить вложение проверки",
     },
     errors: {
+      removePluginCommandAttachments: "Чтобы выполнить /{{command}}, удалите вложения.",
       failedToSend: "Не удалось отправить сообщение",
       failedToCreateAgent: "Не удалось создать агента.",
       noHostSelected: "Хост не выбран",
@@ -206,6 +226,10 @@ export const ru: TranslationResources = {
         "В текущем буфере обмена нет изображения. Попробуйте вставить его с клавиатуры.",
       pasteImageFailed: "Не удалось вставить изображение",
       fileTooLarge: "Файл {{fileName}} слишком большой (максимальный размер: {{size}})",
+    },
+    providerSwitch: {
+      switchingNextMessage: "Переключение на {{provider}} в следующем сообщении",
+      switchingAfterTurn: "Переключение на {{provider}} после этого хода",
     },
     clientCommands: {
       archiveAgent: "Архивировать текущего агента",
@@ -246,6 +270,9 @@ export const ru: TranslationResources = {
       searchPlaceholder: "Поиск режимов...",
       selectWithValue: "Выбрать режим агента ({{value}})",
     },
+    sheet: {
+      title: "Настройки агента",
+    },
     hints: {
       thinking: "Режим рассуждений",
       model: "Изменить модель",
@@ -277,6 +304,8 @@ export const ru: TranslationResources = {
       failedToLoad: "Не удалось загрузить агента",
       reconnecting: "Повторное подключение",
       updating: "Обновление сообщений",
+      loadingAgent: "Загрузка агента",
+      loadingHistory: "Загрузка истории агента",
       timelineSyncFailed: "Не удалось обновить историю агента.",
       timelineSyncRetrying: "Повторная попытка…",
       archivingTitle: "Агент перемещается в архив...",
@@ -298,6 +327,7 @@ export const ru: TranslationResources = {
     archived: {
       callout: "Этот агент находится в архиве",
       unarchive: "Разархивировать",
+      unarchiving: "Разархивация...",
     },
   },
   sessions: {
@@ -444,6 +474,13 @@ export const ru: TranslationResources = {
       switched: "Модель изменена на {{model}}",
       defaultModel: "Выбрана модель по умолчанию",
     },
+    providerSwitch: {
+      switched: "Переключено с {{from}} на {{to}}",
+      contextSummary: "Передано элементов: {{count}} ({{chars}} / {{budget}} симв.)",
+      trimmed: "Сокращено: {{reasons}}",
+      reasonTailWindow: "более ранняя история вне окна",
+      reasonCharBudget: "лимит символов",
+    },
     compaction: {
       loading: "Сжатие контекста...",
       auto: "Контекст сжат автоматически",
@@ -521,7 +558,20 @@ export const ru: TranslationResources = {
       copyBranchName: "Копировать имя ветки",
       copied: "Скопировано",
     },
+    linkActions: {
+      openInPaseo: "Открыть в Paseo",
+      openInDefaultBrowser: "Открыть в браузере по умолчанию",
+      copyLink: "Копировать ссылку",
+      linkCopiedLabel: "Ссылка",
+    },
     fileActions: {
+      revealInFiles: "Показать в «Файлах»",
+      openInDefaultApp: "Открыть в приложении по умолчанию",
+      pathCopiedLabel: "Путь",
+      relativePathCopiedLabel: "Относительный путь",
+      openInDefaultAppFailed: "Не удалось открыть файл в приложении по умолчанию",
+      outsideWorkspace: "Этот файл находится вне рабочего пространства",
+      notFoundInFiles: "Файл не найден в «Файлах»",
       openFile: "Открыть файл",
       openIn: "Открыть в {{target}}",
       openToSide: "Открыть сбоку",
@@ -554,6 +604,12 @@ export const ru: TranslationResources = {
       },
     },
     fileExplorer: {
+      filter: {
+        placeholder: "Поиск файлов",
+        clear: "Очистить поиск",
+        loading: "Поиск файлов...",
+        empty: "Нет подходящих файлов",
+      },
       sort: {
         name: "Имя",
         modified: "Дата изменения",
@@ -634,6 +690,21 @@ export const ru: TranslationResources = {
           "Откройте это рабочее пространство в Electron, чтобы использовать встроенный браузер.",
       },
       session: "Сеанс браузера {{browserId}}",
+      profiles: {
+        default: "По умолчанию",
+        label: "Профиль браузера: {{profile}}",
+        newProfile: "Новый профиль",
+        createProfile: "Создать профиль",
+        namePlaceholder: "Название профиля",
+        creating: "Создание...",
+        create: "Создать",
+        duplicateName: "Профиль с таким названием уже существует.",
+        reservedName: "Это название зарезервировано. Выберите другое.",
+        invalidName: "Введите название длиной до 80 символов.",
+        notFound: "Этот профиль больше не существует.",
+        saveFailed: "Не удалось сохранить профиль. Повторите попытку.",
+        attachFailed: "Не удалось открыть эту вкладку в ее профиле браузера.",
+      },
       controls: {
         back: "Назад",
         forward: "Вперед",
@@ -666,6 +737,22 @@ export const ru: TranslationResources = {
         invalidUrl: "Недопустимый URL браузера",
         unsupportedProtocol:
           "URL браузера с неподдерживаемым протоколом заблокирован: {{protocol}}",
+      },
+      routing: {
+        tooltipHost: "Просмотр через {{hostName}}. Нажмите, чтобы перейти в локальный режим.",
+        tooltipLocal: "Локальный просмотр. Нажмите, чтобы просматривать через {{hostName}}.",
+        switchToLocal: "Переключить маршрутизацию браузера с {{hostName}} на локальную",
+        switchToHost: "Переключить маршрутизацию браузера с локальной на {{hostName}}",
+      },
+      proxy: {
+        connecting: "Подключение к {{hostName}}...",
+        reconnecting: "Повторное подключение к {{hostName}}...",
+        updateTitle: "Обновите {{hostName}}, чтобы просматривать через этот хост",
+        updateDescription: "Этот хост пока не поддерживает проксирование браузера.",
+        offlineTitle: "{{hostName}} не в сети",
+        offlineDescription: "Дождитесь повторного подключения хоста или просматривайте локально.",
+        errorTitle: "Не удалось подключить прокси браузера",
+        browseLocally: "Просматривать локально",
       },
     },
     terminal: {
@@ -748,11 +835,12 @@ export const ru: TranslationResources = {
         agentIdCopiedLabel: "ID агента",
         terminalIdCopiedLabel: "Идентификатор терминала",
         resumeCommandCopiedLabel: "команда продолжения",
-        filePathCopiedLabel: "Путь к файлу",
         resumeIdUnavailable: "ID возобновления недоступен",
         resumeCommandUnavailable: "Команда возобновления недоступна",
         reloadingAgent: "Перезагрузка агента...",
         reloadedAgent: "Агент перезагружен",
+        reloadedAgentHistoryDiverged:
+          "Агент перезагружен, но история провайдера не совпадает с этим чатом, поэтому она не синхронизирована",
         failedToReloadAgent: "Не удалось перезагрузить агента",
         failedToCloseAgent: "Не удалось закрыть агента",
       },
@@ -814,7 +902,6 @@ export const ru: TranslationResources = {
     scripts: {
       title: "Скрипты",
       actions: {
-        chooseUrl: "Выбрать URL",
         copyUrl: "Скопировать URL",
         openService: "Открыть сервис",
         restart: "Перезапустить",
@@ -830,13 +917,28 @@ export const ru: TranslationResources = {
         stopScript: "Остановить скрипт {{scriptName}}",
         restartScript: "Перезапустить скрипт {{scriptName}}",
         copyUrl: "Скопировать URL скрипта {{scriptName}}",
-        chooseUrl: "Выбрать URL для {{scriptName}}",
+        openTunnelUrl: "Открыть URL туннеля {{scriptName}}",
+        copyTunnelUrl: "Скопировать URL туннеля {{scriptName}}",
+        stopTunnel: "Остановить туннель {{scriptName}}",
+        tunnel: "Туннель {{scriptName}}",
         script: "Скрипт {{scriptName}}",
       },
-      routes: {
-        public: "Обратный прокси",
-        paseo: "Запоминающийся адрес",
-        direct: "Прямой адрес",
+      tunnel: {
+        title: "Туннель",
+        connecting: "Подключение...",
+        reconnecting: "Переподключение...",
+        ephemeralNote: "Временный URL",
+        openUrl: "Открыть URL туннеля",
+        copyUrl: "Скопировать URL туннеля",
+        stop: "Остановить туннель",
+        loadingProviders: "Проверка провайдеров туннелей...",
+        noProviders: "Нет доступных провайдеров туннелей.",
+        providersLoadFailed: "Не удалось загрузить провайдеров туннелей.",
+        retry: "Повторить",
+        openFailed: "Не удалось открыть туннель для {{scriptName}}",
+        stopFailed: "Не удалось остановить туннель для {{scriptName}}",
+        errorFallback: "Ошибка туннеля.",
+        unavailable: "Недоступно",
       },
       states: {
         exitCode: "Код выхода: {{code}}",
@@ -1575,6 +1677,8 @@ export const ru: TranslationResources = {
       status: {
         checking: "Проверка обновлений приложения...",
         installing: "Установка обновления приложения...",
+        downloadingVersionProgress: "Загрузка {{version}}... {{percent}}%",
+        downloadingProgress: "Загрузка обновления приложения... {{percent}}%",
         upToDate: "Установлена последняя версия приложения.",
         upToDateWithLastChecked:
           "Установлена последняя версия приложения. Последняя проверка: {{time}}.",
@@ -1584,6 +1688,15 @@ export const ru: TranslationResources = {
         pendingWithVersion: "Найдено обновление: {{version}}. Загрузка...",
         pendingWithVersionAndLastChecked:
           "Найдено обновление: {{version}}. Загрузка... Последняя проверка в {{time}}.",
+        pendingWithVersionProgress: "Найдено обновление: {{version}}. Загрузка... {{percent}}%",
+        pendingWithVersionProgressAndLastChecked:
+          "Найдено обновление: {{version}}. Загрузка... {{percent}}% Последняя проверка в {{time}}.",
+        downloadAvailableWithVersion: "Доступно обновление: {{version}}",
+        downloadAvailableWithVersionAndLastChecked:
+          "Доступно обновление: {{version}}. Последняя проверка: {{time}}.",
+        downloadAvailable: "Доступно обновление приложения.",
+        downloadAvailableWithLastChecked:
+          "Доступно обновление приложения. Последняя проверка: {{time}}.",
         availableWithVersion: "Обновление готово: {{version}}",
         availableWithVersionAndLastChecked:
           "Обновление готово: {{version}}. Последняя проверка: {{time}}.",
@@ -1596,14 +1709,21 @@ export const ru: TranslationResources = {
       },
       installError: "Не удалось установить обновление настольного приложения.",
       callout: {
+        downloadingTitle: "Загрузка обновления",
         installingTitle: "Установка обновления",
         failedTitle: "Обновление не выполнено",
         availableTitle: "Доступно обновление",
         genericError: "Что-то пошло не так.",
         whatsNew: "Что нового",
+        downloadingAction: "Загрузка...",
         installingAction: "Установка...",
+        downloadAndRestart: "Скачать",
         installAndRestart: "Установить и перезапустить",
+        downloadingVersionDescription: "Загрузка {{version}}... {{percent}}%",
+        downloadingDescription: "Загрузка обновления... {{percent}}%",
         installingDescription: "Установка и перезапуск...",
+        versionAvailable: "Версия {{version}} доступна для загрузки.",
+        newVersionAvailable: "Новая версия доступна для загрузки.",
         versionReady: "Версия {{version}} готова к установке.",
         newVersionReady: "Новая версия готова к установке.",
         restartWarning:
@@ -1868,6 +1988,11 @@ export const ru: TranslationResources = {
     searchAllPlaceholder: "Поиск по всем моделям...",
     searchPlaceholder: "Поиск моделей...",
     openProviderSettings: "Открыть настройки {{provider}}",
+    searchModelsAndProfilesPlaceholder: "Поиск моделей и профилей...",
+    olderModels: "Старые модели ({{count}})",
+    allModels: "Все модели ({{count}})",
+    olderTag: "Старая",
+    allModelsTag: "Все модели",
   },
   providerCatalog: {
     title: "Добавить провайдера",
@@ -1911,12 +2036,16 @@ export const ru: TranslationResources = {
     waysToConnect: "Способы подключения",
     docs: "Документация",
     docsAccessibility: "Открыть документацию по подключению",
-    recommended: "Рекомендуется",
-    relay: { title: "Ретранслятор", hint: "Сквозное шифрование, отсканируйте QR-код" },
+    relay: {
+      title: "Ретранслятор",
+      hint: "Без настройки, сквозное шифрование, отсканируйте QR-код",
+    },
     tailscale: {
       hint: "Прямое подключение через ваш tailnet, по адресу",
       unavailable: "Tailscale не запущен на этом хосте",
       install: "Скачать Tailscale",
+      refresh: "Обновить",
+      refreshing: "Обновление...",
       waiting: "Ожидаем запуска Tailscale на этом хосте",
       alwaysOn: "Всегда включено, так как хост уже принимает подключения Tailscale",
       socket: "Выключено, так как хост слушает локальный сокет",
@@ -1930,6 +2059,71 @@ export const ru: TranslationResources = {
       confirmTitle: "Выключить Tailscale?",
       confirmMessage: "Это устройство подключено через Tailscale и потеряет соединение с хостом.",
       confirmAction: "Выключить",
+    },
+    connected: {
+      title: "Подключённые клиенты",
+      thisDevice: "Это устройство",
+      loading: "Загрузка подключённых клиентов...",
+      empty: "Нет подключённых клиентов",
+      unavailable: "Не удалось загрузить подключённых клиентов",
+      updateTitle: "Обновите этот хост, чтобы видеть подключённых клиентов",
+      updateHint: "Этот хост ещё не передаёт список подключённых клиентов",
+      permissionTitle: "Требуются права управления доступом",
+      permissionHint: "У текущей сессии нет прав для просмотра подключённых клиентов",
+      errorTitle: "Не удалось загрузить подключённых клиентов",
+    },
+    hosts: {
+      title: "Подключённые хосты",
+      inbound: "Входящее",
+      outbound: "Исходящее",
+      unnamed: "Подключённый хост",
+      routedCount: "{{count}} маршр.",
+      routedSession: "Маршрутизируемая сессия",
+    },
+    scopes: {
+      fullAccess: "Полный доступ",
+      readOnly: "Только чтение",
+      countOne: "1 право",
+      countOther: "{{count}} прав",
+      none: "Нет",
+    },
+    transport: {
+      local: "Локально",
+      tailscale: "Tailscale",
+      relay: "Ретранслятор",
+      hub: "Hub",
+      via: "Через {{host}}",
+      viaHost: "Через хост",
+      direct: "Напрямую",
+    },
+    kind: {
+      desktop: "Десктоп",
+      web: "Веб",
+      mobile: "Мобильный",
+      hub: "Hub",
+      plugin: "Плагин",
+      client: "Клиент",
+    },
+    details: {
+      permissions: "Разрешения",
+      connected: "Подключено",
+      lastSeen: "Последний раз в сети",
+      status: "Статус",
+      version: "Версия",
+      error: "Ошибка",
+    },
+    status: {
+      connecting: "Подключение",
+      reconnecting: "Переподключение",
+      offline: "Не в сети",
+      disabled: "Отключено",
+      error: "Ошибка",
+    },
+    time: {
+      justNow: "Только что",
+      minutesAgo: "{{count}} мин назад",
+      hoursAgo: "{{count}} ч назад",
+      daysAgo: "{{count}} дн назад",
     },
   },
   pairing: {
@@ -1947,6 +2141,17 @@ export const ru: TranslationResources = {
       fingerprintLabel: "Отпечаток ключа",
       relayLabel: "Реле",
       connect: "Подключить",
+      savedHostLabel: "Сохранённый хост",
+      keyChanged: {
+        title: "Идентификатор хоста изменился",
+        description:
+          "Эта ссылка использует тот же ID хоста, что и «{{label}}», но другой ключ шифрования. Так бывает, если вы сбросили Paseo на этой машине, или если кто-то пытается выдать себя за ваш хост.",
+        passwordNote:
+          "Замена удалит сохранённый пароль этого хоста. Продолжайте, только если вы сами сбросили этот хост.",
+        savedKeyLabel: "Сохранённый ключ",
+        newKeyLabel: "Новый ключ",
+        replace: "Заменить идентификатор хоста",
+      },
     },
     connectionMethods: {
       title: "Добавить подключение",
@@ -1969,7 +2174,6 @@ export const ru: TranslationResources = {
     },
     direct: {
       title: "Прямое подключение",
-      helper: "Введите адрес сервера Paseo.",
       fields: {
         host: "Хост",
         port: "Порт",
@@ -1978,10 +2182,10 @@ export const ru: TranslationResources = {
         useSsl: "Использовать SSL",
         connectionUri: "URI подключения",
       },
-      advanced: {
-        label: "Дополнительные параметры",
-        show: "Показать дополнительные параметры",
-        hide: "Скрыть дополнительные параметры",
+      modes: {
+        form: "Форма",
+        uri: "URI",
+        uriOnlyLink: "Ссылки для сопряжения работают только как URI",
       },
       passwordVisibility: {
         show: "Показать пароль",
@@ -2402,7 +2606,7 @@ export const ru: TranslationResources = {
     title: "Настройки",
     loading: "Загрузка настроек...",
     groups: {
-      app: "Приложение",
+      app: "Это устройство",
       host: "Хост",
     },
     hostPicker: {
@@ -2420,7 +2624,9 @@ export const ru: TranslationResources = {
     groupInfo: "О разделе «{{title}}»",
     sections: {
       general: "Основные",
+      hosts: "Хосты",
       chat: "Чат",
+      chatAndPanes: "Чат и панели",
       appearance: "Оформление",
       sidebar: "Боковая панель",
       terminal: "Терминал",
@@ -2433,6 +2639,16 @@ export const ru: TranslationResources = {
       permissions: "Разрешения",
       diagnostics: "Диагностика",
       about: "О приложении",
+    },
+    clientHosts: {
+      title: "Сохранённые хосты",
+      info: "Хосты, к которым подключается это устройство. Имена, значки, бейджи и маршруты здесь влияют только на это устройство.",
+      backToHosts: "Назад к хостам",
+      routesTitle: "Как подключается это устройство",
+      routesInfo:
+        "Сохранённые маршруты, по которым это устройство подключается к хосту. Paseo выбирает самый быстрый.",
+      addRoute: "Добавить маршрут",
+      activeRoute: "Активный",
     },
     layout: en.settings.layout,
     editor: {
@@ -2450,6 +2666,49 @@ export const ru: TranslationResources = {
     },
     notifications: {
       title: "Уведомления",
+      enabled: {
+        label: "Включить уведомления",
+        description: "Получать уведомления от агентов, терминалов и плагинов на этом устройстве",
+        pausedDescription:
+          "Все уведомления, включая уведомления от плагинов, приостановлены на этом устройстве",
+      },
+      events: {
+        title: "События",
+        agentPermission: {
+          label: "Агенту требуется разрешение",
+          description: "Подтверждения, планы и вопросы",
+        },
+        agentError: {
+          label: "Ошибка агента",
+          description: "Когда агент останавливается из-за ошибки",
+        },
+        agentFinished: {
+          label: "Агент завершил работу",
+          description: "Когда агент завершает ход",
+        },
+        terminalNeedsInput: {
+          label: "Терминал ожидает ввода",
+          description: "Когда команда в терминале ждёт ввода",
+        },
+        terminalFinished: {
+          label: "Терминал завершил команду",
+          description: "Когда команда в терминале завершается",
+        },
+      },
+      plugins: {
+        title: "Плагины",
+        enabled: {
+          label: "Уведомления плагинов",
+          description: "Разрешить установленным плагинам отправлять уведомления",
+        },
+        empty: "Установленные плагины появятся здесь, чтобы вы могли отключать их по отдельности",
+      },
+      legacyHostTitle: "Обновите хост для настроек push-уведомлений",
+      legacyHostHint:
+        "Обновите подключённые хосты для синхронизации настроек push-уведомлений с этого устройства",
+      desktop: {
+        title: "Система",
+      },
       permission: "Разрешение на уведомления",
       refreshAccessibility: "Обновить разрешение на уведомления",
       playSound: "Воспроизводить звук",
@@ -2467,6 +2726,7 @@ export const ru: TranslationResources = {
       projects: "Проекты",
       connections: "Подключения",
       agents: "Агенты",
+      tools: "Инструменты и промпты",
       agentProfiles: "Профили агентов",
       metadata: "Метаданные",
       voice: "Голос",
@@ -2476,12 +2736,13 @@ export const ru: TranslationResources = {
       terminals: "Терминалы",
       plugins: "Плагины",
       host: "Обзор",
+      daemon: "Демон",
     },
     plugins: pluginSettings.ru,
     metadataGeneration: {
       title: "Генерация метаданных",
       description:
-        "Выберите модель, которую Paseo будет использовать для названий рабочих пространств и веток, сообщений коммитов и черновиков PR",
+        "Выберите модель и инструкции, которые Paseo будет использовать для названий рабочих пространств и веток, сообщений коммитов и черновиков PR",
       selection: "Выбор модели",
       automatic: "Автоматически",
       preferred: "Вручную",
@@ -2490,6 +2751,10 @@ export const ru: TranslationResources = {
       model: "Модель",
       modelHint:
         "Используется только эта модель. Если она не сработает, Paseo не будет пробовать другую модель",
+      instructions: "Инструкции",
+      instructionsHint: "Применяются ко всем метаданным, создаваемым на этом хосте",
+      instructionsPlaceholder:
+        "Пример: Пиши на русском языке. Сохраняй единый стиль в названиях и коммитах. Не используй длинное тире.",
       docs: "Документация",
       saveError: "Не удалось обновить настройки генерации метаданных",
     },
@@ -2567,15 +2832,36 @@ export const ru: TranslationResources = {
       },
       browserData: {
         title: "Данные браузера",
+        profilesTitle: "Профили браузера",
         siteData: "Файлы cookie и данные сайтов",
-        description: "Вкладки браузера в Paseo используют общие данные входа и данные сайтов.",
+        description: "Вкладки с одним профилем разделяют входы и данные сайтов.",
+        defaultHint: "Используется для новых вкладок браузера",
+        defaultWithTabsHint: "Используется для новых вкладок · открыто: {{count}}",
+        openTabs: "Открыто: {{count}}",
         clear: "Очистить данные браузера",
+        clearData: "Очистить данные",
         clearing: "Очистка...",
+        profileActions: "Действия для {{name}}",
+        edit: "Изменить",
+        remove: "Удалить",
+        editProfileTitle: "Изменить профиль браузера",
+        nameLabel: "Название",
+        colorLabel: "Цвет",
         confirmTitle: "Очистить данные браузера?",
         confirmMessage:
-          "Вы выйдете из аккаунтов на сайтах, а открытые вкладки браузера перезагрузятся.",
+          "Выполнится выход со всех сайтов, а открытые вкладки браузера перезагрузятся.",
+        confirmProfileClearTitle: "Очистить данные для {{name}}?",
+        confirmProfileClearMessage:
+          "Выполнится выход с сайтов, а открытые вкладки с профилем {{name}} перезагрузятся.",
+        confirmRemoveTitle: "Удалить профиль {{name}}?",
+        confirmRemoveMessage:
+          "Файлы cookie, кэш и данные сайтов этого профиля будут удалены с диска безвозвратно.",
+        confirmRemoveWithTabsMessage:
+          "Файлы cookie, кэш и данные сайтов этого профиля будут удалены с диска безвозвратно. Открытые вкладки ({{count}}) будут закрыты.",
         success: "Данные браузера очищены.",
         error: "Не удалось очистить данные браузера.",
+        removeSuccess: "Профиль {{name}} удален.",
+        removeError: "Не удалось удалить профиль браузера.",
       },
       defaultSend: {
         label: "Отправка по умолчанию",
@@ -2690,9 +2976,28 @@ export const ru: TranslationResources = {
         stable: "Стабильный",
         beta: "Бета",
       },
+      autoUpdate: {
+        label: "Автообновления",
+        options: {
+          automatic: "Авто",
+          notify: "Уведомлять",
+          off: "Выкл.",
+        },
+        descriptions: {
+          automatic: "Проверять и загружать обновления в фоновом режиме",
+          notify: "Проверять обновления, но загружать только по вашему выбору",
+          off: "Не проверять автоматически. Проверять только по нажатию кнопки Проверить",
+        },
+      },
       updates: {
         label: "Обновления приложения",
         readyToInstall: "Версия {{version}} готова к установке",
+        downloadTitle: "Загрузить обновление настольного приложения",
+        downloadMessage: "Это загрузит и установит обновление Paseo на этом компьютере.",
+        downloadConfirm: "Загрузить и установить",
+        download: "Загрузить",
+        downloadTo: "Загрузить {{version}}",
+        downloading: "Загрузка...",
         installTitle: "Установить обновление настольного приложения",
         installMessage: "Это обновит Paseo на этом компьютере.",
         installConfirm: "Установить обновление",
@@ -2969,9 +3274,9 @@ export const ru: TranslationResources = {
         rowTitle: "Подключить устройство",
       },
       skills: {
-        sectionTitle: "Навыки оркестрации",
-        title: "Навыки оркестрации",
-        description: "Научите агентов пользоваться инструментами Paseo",
+        sectionTitle: "Навыки",
+        title: "Навыки Paseo",
+        description: "Установить встроенные навыки справки, плагинов и оркестрации",
         docs: "Навыки",
         openDocs: "Открыть документацию по навыкам",
         unavailable: "Подключитесь к этому хосту, чтобы управлять навыками оркестрации",
@@ -3009,14 +3314,38 @@ export const ru: TranslationResources = {
           delete: "Удалить навык",
         },
       },
+      tools: {
+        instructionsTitle: "Инструкции",
+        toolsTitle: "Инструменты агентов",
+        pluginNote: "Инструменты плагинов также зависят от переключателя «Включить инструменты»",
+        updateHostForGroups: "Обновите этот хост, чтобы настраивать отдельные группы инструментов",
+        groups: {
+          orchestration: {
+            title: "Оркестрация",
+            hint: "Управление рабочими пространствами, агентами, терминалами и скриптами",
+          },
+          schedules: {
+            title: "Расписания",
+            hint: "Создание и управление расписаниями и heartbeat",
+          },
+          changeRequests: {
+            title: "Отслеживание PR",
+            hint: "Отслеживание обновлений pull request и merge request",
+          },
+          browser: {
+            title: "Браузер",
+            hint: "Управление вкладками браузера Paseo, включая авторизованные сессии. Включайте только для доверенных агентов.",
+          },
+        },
+      },
       orchestration: {
         title: "Оркестрация",
         unavailable: "Подключитесь к этому хосту, чтобы управлять оркестрацией.",
         enableTools: {
-          title: "Включить инструменты Paseo",
-          hint: "Агенты смогут управлять worktree, агентами и расписаниями.",
-          accessibilityLabel: "Добавить инструменты Paseo",
-          updateFailed: "Не удалось обновить инструменты Paseo.",
+          title: "Включить инструменты",
+          hint: "Позволяет Paseo и плагинам предоставлять агентам инструменты.",
+          accessibilityLabel: "Включить инструменты",
+          updateFailed: "Не удалось обновить инструменты.",
         },
         systemPrompt: {
           title: "Системный промпт",
@@ -3076,6 +3405,8 @@ export const ru: TranslationResources = {
       },
       agentProfiles: {
         sectionTitle: "Профили агентов",
+        sectionDescription:
+          "Сохраняйте настройки агентов, чтобы быстро выбирать их и позволять агентам использовать их при делегировании задач",
         unavailable: "Подключитесь к этому хосту, чтобы управлять профилями агентов",
         unsupported: "На этом хосте запущен демон, который пока не поддерживает профили агентов",
         emptyState:
@@ -3100,6 +3431,9 @@ export const ru: TranslationResources = {
         featuresLabel: "Функции",
         featureCount: "Функции: {{count}}",
         featureCountOne: "{{count}} функция",
+        systemPromptLabel: "Системный промпт",
+        systemPromptPlaceholder: "Сосредоточься на вёрстке, доступности и дизайн-токенах.",
+        systemPromptHint: "Применяется только к новым агентам",
         notesLabel: "Когда использовать",
         notesPlaceholder: "Используйте для работы над UI — компоненты, макет и токены дизайна.",
         notesHint: "Помогает агентам выбрать этот профиль при запуске другого агента.",
@@ -3137,6 +3471,7 @@ export const ru: TranslationResources = {
         },
       },
       daemon: {
+        runtimeTitle: "Среда выполнения агентов",
         rename: {
           editLabel: "Изменить название",
           title: "Переименовать хост",
@@ -3274,6 +3609,14 @@ export const ru: TranslationResources = {
         retrying: "Повторная попытка...",
         noSearchMatches: "Ни одна модель не соответствует вашему запросу",
         noneDetected: "Модели не обнаружены",
+        shownInfo:
+          "Отмеченные модели показываются первыми в списках выбора. Поиск по-прежнему находит остальные.",
+        shownCount: "Показаны ({{count}})",
+        allShown: "Показаны все модели",
+        resetShown: "Сбросить",
+        resetShownLabel: "Показывать все модели в списках выбора",
+        shownReset: "Показаны все модели",
+        failedToSaveShown: "Не удалось сохранить показываемые модели",
         noCustom: "Нет пользовательских моделей",
         title: "Модели",
         custom: "Пользовательские модели",
