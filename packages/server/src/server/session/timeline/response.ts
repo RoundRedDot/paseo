@@ -14,7 +14,9 @@ interface TimelineResponseInput {
   direction: TimelineResponse["payload"]["direction"];
   limit: number | undefined;
   mergeWindow: boolean;
-  fetchPage: (limit: number | undefined) => AgentTimelineFetchResult;
+  appliesRewinds: boolean;
+  wireEpoch: (epoch: string, retirementCount: number) => string;
+  fetchPage: (limit: number | undefined) => Promise<AgentTimelineFetchResult>;
   supportsItem: (item: AgentTimelineItem) => boolean;
   supportsReasoningMerge: boolean;
 }
@@ -27,10 +29,13 @@ class TimelinePageTooLargeError extends Error {
 }
 
 /** Reuse the projection pager so shrinking a response never certifies omitted lifecycle updates. */
-export function createTimelineResponse(input: TimelineResponseInput): TimelineResponse {
+export async function createTimelineResponse(
+  input: TimelineResponseInput,
+): Promise<TimelineResponse> {
   let limit = input.limit;
   while (true) {
-    const page = input.fetchPage(limit);
+    const page = await input.fetchPage(limit);
+    const epoch = input.wireEpoch(page.epoch, page.retirementCount);
     const response: TimelineResponse = {
       type: "fetch_agent_timeline_response",
       payload: {
@@ -39,20 +44,23 @@ export function createTimelineResponse(input: TimelineResponseInput): TimelineRe
         agent: input.agent,
         direction: input.direction,
         projection: "projected",
-        epoch: page.epoch,
+        epoch,
         reset: page.reset,
         staleCursor: page.staleCursor,
         gap: page.gap,
         window: page.window,
-        startCursor: page.startSeq === null ? null : { epoch: page.epoch, seq: page.startSeq },
-        endCursor: page.endSeq === null ? null : { epoch: page.epoch, seq: page.endSeq },
+        startCursor: page.startSeq === null ? null : { epoch, seq: page.startSeq },
+        endCursor: page.endSeq === null ? null : { epoch, seq: page.endSeq },
         hasOlder: page.hasOlder,
         hasNewer: page.hasNewer,
         ...(input.mergeWindow ? { mergeWindow: true } : {}),
+        ...(input.appliesRewinds ? { retirements: page.retirements } : {}),
+        activeSegmentStartSeq: page.activeSegmentStartSeq,
         entries: page.rows
           .filter((entry) => input.supportsItem(entry.item))
           .map((entry) => ({
-            provider: input.agent.provider,
+            // A row keeps the provider that wrote it; older rows have none.
+            provider: entry.provider ?? input.agent.provider,
             item: entry.item,
             timestamp: entry.timestamp,
             seqStart: entry.seqStart,
