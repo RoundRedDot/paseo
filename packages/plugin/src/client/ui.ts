@@ -244,6 +244,8 @@ export declare const RewindMenu: ComponentType<RewindMenuProps> | undefined;
 
 export interface MarkdownProps {
   children: string;
+  /** Parse dollar-delimited LaTeX expressions. */
+  math?: boolean;
 }
 
 /** Renders Markdown using Paseo’s theme, selection, and link behavior. */
