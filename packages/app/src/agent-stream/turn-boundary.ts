@@ -1,4 +1,9 @@
-import { getAssistantReply, type AssistantMessageItem, type StreamItem, type TimelinePosition } from "@/types/stream";
+import {
+  getAssistantReply,
+  type AssistantMessageItem,
+  type StreamItem,
+  type TimelinePosition,
+} from "@/types/stream";
 
 export type AssistantTurnForkBoundary =
   | { boundaryCursor: TimelinePosition; boundaryMessageId?: string }

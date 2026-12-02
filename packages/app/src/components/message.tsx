@@ -15,12 +15,7 @@ import {
 } from "@/components/attachment-pill";
 import { MarkdownRenderer } from "@/components/markdown/renderer";
 import { useRetainedPanelActive } from "@/components/retained-panel";
-import {
-  isRewindableMessage,
-  RewindMenu,
-  useRewindAgentMutation,
-  type RewindMode,
-} from "@/components/rewind";
+import { RewindMenu, useRewindAgentMutation, type RewindMode } from "@/components/rewind";
 import { TaskListRow } from "@/components/task-list-row";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useIsCompactFormFactor } from "@/constants/layout";

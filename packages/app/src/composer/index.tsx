@@ -2748,7 +2748,8 @@ function ComposerContentImpl({
                   attachmentMenuItems={attachmentMenuItems}
                   onAttachButtonRef={handleAttachButtonRef}
                   onAddImages={addImages}
-                  onPasteImages={handleNativePasteImages}
+                  onPasteImages={handleNativePasteFiles}
+                  onPasteText={handlePasteText}
                   client={client}
                   isReadyForDictation={isDictationReady}
                   placeholder={messagePlaceholder}
