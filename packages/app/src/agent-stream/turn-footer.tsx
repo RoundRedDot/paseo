@@ -47,6 +47,7 @@ export type AssistantTurnForkHandler = (input: {
 export type InFlightTurnForkHandler = (target: AssistantForkTarget) => Promise<void> | void;
 
 export const TurnFooter = memo(function TurnFooter({
+  compactPreview,
   isRunning,
   inFlightTurnStartedAt,
   host,
@@ -55,6 +56,7 @@ export const TurnFooter = memo(function TurnFooter({
   onForkAssistantTurn,
   onForkInFlightTurn,
 }: {
+  compactPreview?: boolean;
   isRunning: boolean;
   inFlightTurnStartedAt: Date | null;
   host: TurnFooterHost | null;
@@ -65,7 +67,7 @@ export const TurnFooter = memo(function TurnFooter({
 }) {
   if (isRunning) {
     return (
-      <TurnFooterRow>
+      <TurnFooterRow compactPreview={compactPreview}>
         <RunningTurnFooter
           inFlightTurnStartedAt={inFlightTurnStartedAt}
           onForkInFlightTurn={onForkInFlightTurn}
@@ -78,6 +80,7 @@ export const TurnFooter = memo(function TurnFooter({
   }
   return (
     <CompletedTurnFooterRow
+      compactPreview={compactPreview}
       strategy={strategy}
       items={host.items}
       timing={host.timing}
@@ -90,6 +93,7 @@ export const TurnFooter = memo(function TurnFooter({
 });
 
 export const CompletedTurnFooterRow = memo(function CompletedTurnFooterRow({
+  compactPreview,
   strategy,
   items,
   timing,
@@ -98,6 +102,7 @@ export const CompletedTurnFooterRow = memo(function CompletedTurnFooterRow({
   supportsTimelineCursor,
   onForkAssistantTurn,
 }: {
+  compactPreview?: boolean;
   strategy: TurnContentStrategy;
   items: StreamItem[];
   timing?: TurnTiming;
@@ -107,7 +112,7 @@ export const CompletedTurnFooterRow = memo(function CompletedTurnFooterRow({
   onForkAssistantTurn?: AssistantTurnForkHandler;
 }) {
   return (
-    <TurnFooterRow>
+    <TurnFooterRow compactPreview={compactPreview}>
       <CompletedTurnFooter
         strategy={strategy}
         items={items}
@@ -218,8 +223,21 @@ function CompletedTurnFooter({
   );
 }
 
-function TurnFooterRow({ children }: { children: ReactNode }) {
-  const rowStyle = useMemo(() => [stylesheet.streamItemWrapper, stylesheet.turnFooterRow], []);
+function TurnFooterRow({
+  children,
+  compactPreview,
+}: {
+  children: ReactNode;
+  compactPreview?: boolean;
+}) {
+  const rowStyle = useMemo(
+    () => [
+      stylesheet.streamItemWrapper,
+      stylesheet.turnFooterRow,
+      compactPreview && stylesheet.previewSpacing,
+    ],
+    [compactPreview],
+  );
   return (
     <View style={rowStyle} testID="turn-footer">
       {children}
@@ -240,13 +258,16 @@ const stylesheet = StyleSheet.create((theme) => ({
   // 1px taller row.
   turnFooterRow: {
     marginTop: theme.spacing[4] + theme.spacing[1],
+    paddingBottom: TURN_FOOTER_BOTTOM_SPACING,
+  },
+  previewSpacing: {
+    paddingBottom: theme.spacing[2],
   },
   turnFooterSlot: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "stretch",
-    minHeight: TURN_FOOTER_CONTENT_HEIGHT + TURN_FOOTER_BOTTOM_SPACING,
-    paddingBottom: TURN_FOOTER_BOTTOM_SPACING,
+    minHeight: TURN_FOOTER_CONTENT_HEIGHT,
   },
   turnFooterContent: {
     height: TURN_FOOTER_CONTENT_HEIGHT,

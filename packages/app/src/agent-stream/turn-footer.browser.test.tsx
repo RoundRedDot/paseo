@@ -10,7 +10,7 @@ import { i18n } from "@/i18n/i18next";
 import type { TurnTiming } from "@/timeline/turn-time";
 import type { StreamItem } from "@/types/stream";
 import { createNativeStreamStrategy } from "./strategy-native";
-import { CompletedTurnFooterRow } from "./turn-footer";
+import { CompletedTurnFooterRow, TurnFooter } from "./turn-footer";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -99,6 +99,29 @@ it.each([
 });
 
 const COMPLETED_TIMING: TurnTiming = { completedAt: FRIDAY_NIGHT, durationMs: 26_000 };
+
+it.each([
+  { compactPreview: true, isRunning: false },
+  { compactPreview: true, isRunning: true },
+  { compactPreview: false, isRunning: false },
+  { compactPreview: false, isRunning: true },
+])("sizes the last footer for %o", ({ compactPreview, isRunning }) => {
+  host.style.width = "390px";
+  act(() =>
+    root.render(
+      <TurnFooter
+        compactPreview={compactPreview}
+        isRunning={isRunning}
+        inFlightTurnStartedAt={null}
+        strategy={createNativeStreamStrategy()}
+        host={{ itemId: reply.id, items: [reply], timing: COMPLETED_TIMING, startIndex: 0 }}
+        supportsTimelineCursor={false}
+      />,
+    ),
+  );
+  const row = host.querySelector('[data-testid="turn-footer"]')!;
+  expect(row.getBoundingClientRect().height).toBe(24 + (compactPreview ? 8 : 32));
+});
 
 describe("turn stats", () => {
   const metrics: AgentMetric[] = [

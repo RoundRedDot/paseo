@@ -273,6 +273,7 @@ export interface AgentStreamViewProps {
   onInitialHistoryVisibilityChange?: (visible: boolean) => void;
   /** Tail space required by a transparent overlay rendered at the bottom edge. */
   bottomOverlayTailClearance?: number;
+  compactPreview?: boolean;
   /** Bottom offset required for controls floating above that overlay. */
   bottomOverlayControlClearance?: number;
   toast?: ToastApi | null;
@@ -439,6 +440,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
       revealInitialHistory,
       onInitialHistoryVisibilityChange,
       bottomOverlayTailClearance = 0,
+      compactPreview = false,
       bottomOverlayControlClearance,
       toast,
       onOpenWorkspaceFile,
@@ -1101,6 +1103,7 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
       () =>
         isTurnActive || bottomTurnFooterHost ? (
           <TurnFooter
+            compactPreview={compactPreview && !pendingPermissionsNode}
             isRunning={isTurnActive}
             inFlightTurnStartedAt={baseRenderModel.turnTiming.runningStartedAt}
             host={bottomTurnFooterHost}
@@ -1115,6 +1118,8 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
         handleForkInFlightTurn,
         readOnly,
         isTurnActive,
+        compactPreview,
+        pendingPermissionsNode,
         baseRenderModel.turnTiming.runningStartedAt,
         bottomTurnFooterHost,
         streamRenderStrategy,
@@ -1444,6 +1449,7 @@ const STREAM_VIEW_SHALLOW_PROPS = [
   "revealInitialHistory",
   "onInitialHistoryVisibilityChange",
   "bottomOverlayTailClearance",
+  "compactPreview",
   "bottomOverlayControlClearance",
   "toast",
   "onOpenWorkspaceFile",

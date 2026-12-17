@@ -17,6 +17,12 @@ describe("composer bottom placement", () => {
     return placement.restingPadding + lift - keyboardHeight;
   }
 
+  it.each([0, 34])("leaves the compact preview inset to its parent (%i)", (safeAreaBottom) => {
+    expect(
+      resolveComposerBottomPlacement({ safeAreaBottom, contentSpacing: 16, compactPreview: true }),
+    ).toEqual({ restingPadding: 0, keyboardGap: 0 });
+  });
+
   it("rests at the bottom clearance without stacking a second gutter", () => {
     expect(resolveComposerBottomPlacement({ safeAreaBottom: 34, contentSpacing: 16 })).toEqual({
       restingPadding: 34,

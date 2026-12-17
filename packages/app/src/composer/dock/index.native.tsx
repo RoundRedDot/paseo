@@ -202,6 +202,7 @@ function useInlineSlotReservation(fullscreen: boolean) {
 interface ComposerDockProps {
   children: [ReactNode, ReactNode, ReactNode?];
   centered?: boolean;
+  compactPreview?: boolean;
   /**
    * Fullscreen is a layout mode of the same mounted composer: the slot fills the
    * stationary viewport over the content and lays out the keyboard itself, so the
@@ -213,6 +214,7 @@ interface ComposerDockProps {
 /** The stationary viewport, translated surface, and bounded composer are one owner. */
 export function ComposerDock({
   children: [content, composer, overlay],
+  compactPreview,
   centered = false,
   fullscreen = false,
 }: ComposerDockProps) {
@@ -222,6 +224,7 @@ export function ComposerDock({
   const placement = resolveComposerBottomPlacement({
     safeAreaBottom: insets.bottom,
     contentSpacing: SPACING[4],
+    compactPreview,
   });
   // Preserve the existing centered form's visual balance on tablets.
   const bottomInset = centered ? HEADER_INNER_HEIGHT + 24 : 0;

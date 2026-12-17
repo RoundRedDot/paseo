@@ -1250,6 +1250,8 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
 }) {
   const { t } = useTranslation();
   const showsComposer = draft !== null || surfaceShowsComposer(surface);
+  const isCompact = useIsCompactFormFactor();
+  const compactPreview = isNative && isCompact && surface.kind === "embed" && !showsComposer;
   // The dock lays out fullscreen for the same session the composer edits in.
   const composerEditingSession = useComposerEditingSession("chat");
   const isComposerFullscreen = useComposerFullscreen(composerEditingSession);
@@ -1402,6 +1404,7 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
           hasAppliedAuthoritativeHistory={hasAppliedAuthoritativeHistory}
           isInitialHistoryLoading={isInitialHistoryLoading}
           revealInitialHistory={hasCachedHistory || showHistorySyncError}
+          compactPreview={compactPreview}
           reservesTrack={showsTrack}
           onInitialHistoryVisibilityChange={handleInitialHistoryVisibilityChange}
           toast={toastApi}
@@ -1442,6 +1445,7 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
 
   const dock = (
     <ChatSurface
+      compactPreview={compactPreview}
       serverId={serverId}
       disabled={isArchivingCurrentAgent}
       fullscreen={isComposerFullscreen}
@@ -1585,12 +1589,14 @@ function wrapAgentCommandProvider({
 }
 
 function ChatSurface({
+  compactPreview,
   serverId,
   children,
   disabled,
   fullscreen,
 }: {
   serverId: string;
+  compactPreview: boolean;
   children: [ReactNode, ReactNode, ReactNode];
   disabled: boolean;
   fullscreen: boolean;
@@ -1601,7 +1607,9 @@ function ChatSurface({
     <OverlayDismissalScope>
       <ChatColumnRailSurface serverId={serverId}>
         <FileDropZone style={styles.container} disabled={disabled}>
-          <ComposerDock fullscreen={fullscreen}>{children}</ComposerDock>
+          <ComposerDock fullscreen={fullscreen} compactPreview={compactPreview}>
+            {children}
+          </ComposerDock>
         </FileDropZone>
       </ChatColumnRailSurface>
     </OverlayDismissalScope>
@@ -1657,6 +1665,7 @@ const AgentStreamSection = memo(function AgentStreamSection({
   hasAppliedAuthoritativeHistory,
   isInitialHistoryLoading,
   revealInitialHistory,
+  compactPreview,
   reservesTrack,
   onInitialHistoryVisibilityChange,
   toast,
@@ -1673,6 +1682,7 @@ const AgentStreamSection = memo(function AgentStreamSection({
   hasAppliedAuthoritativeHistory: boolean;
   isInitialHistoryLoading: boolean;
   revealInitialHistory: boolean;
+  compactPreview: boolean;
   /** Whether the composer's track bar sits over the bottom of the stream. */
   reservesTrack: boolean;
   onInitialHistoryVisibilityChange?: (visible: boolean) => void;
@@ -1767,6 +1777,7 @@ const AgentStreamSection = memo(function AgentStreamSection({
       context={agent}
       streamItems={streamItems}
       pendingPermissions={pendingPermissions}
+      compactPreview={compactPreview}
       routeBottomAnchorRequest={routeBottomAnchorRequest}
       isAuthoritativeHistoryReady={hasAppliedAuthoritativeHistory}
       isInitialHistoryLoading={isInitialHistoryLoading}

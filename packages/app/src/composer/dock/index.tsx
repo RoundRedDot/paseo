@@ -24,6 +24,7 @@ const ViewportHeightContext = createContext<number | undefined>(undefined);
 interface ComposerDockProps {
   children: [ReactNode, ReactNode, ReactNode?];
   centered?: boolean;
+  compactPreview?: boolean;
   /** See the native dock: the same mounted composer fills the visible surface. */
   fullscreen?: boolean;
 }

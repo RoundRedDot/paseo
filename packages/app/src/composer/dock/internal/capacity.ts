@@ -46,7 +46,10 @@ export interface ComposerBottomPlacement {
 export function resolveComposerBottomPlacement(input: {
   safeAreaBottom: number;
   contentSpacing: number;
+  compactPreview?: boolean;
 }): ComposerBottomPlacement {
+  // The embedding surface owns the safe area below the read-only transcript.
+  if (input.compactPreview) return { restingPadding: 0, keyboardGap: 0 };
   const restingPadding = Math.max(input.safeAreaBottom, input.contentSpacing);
   return {
     restingPadding,
