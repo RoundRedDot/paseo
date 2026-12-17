@@ -400,6 +400,11 @@ function surfaceShowsTrack(surface: ConversationSurface, hasActiveComposer: bool
   return hasActiveComposer && surface.kind === "pane";
 }
 
+function useCompactPreview(surface: ConversationSurface, showsComposer: boolean): boolean {
+  const isCompact = useIsCompactFormFactor();
+  return isNative && isCompact && surface.kind === "embed" && !showsComposer;
+}
+
 function surfaceShowsComposer(surface: ConversationSurface): boolean {
   // The workspace sheet is for looking; Open as tab brings the agent back with its composer.
   return surface.kind === "pane" ? surface.host !== "sheet" : surface.composer !== null;
@@ -1250,8 +1255,7 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
 }) {
   const { t } = useTranslation();
   const showsComposer = draft !== null || surfaceShowsComposer(surface);
-  const isCompact = useIsCompactFormFactor();
-  const compactPreview = isNative && isCompact && surface.kind === "embed" && !showsComposer;
+  const compactPreview = useCompactPreview(surface, showsComposer);
   // The dock lays out fullscreen for the same session the composer edits in.
   const composerEditingSession = useComposerEditingSession("chat");
   const isComposerFullscreen = useComposerFullscreen(composerEditingSession);

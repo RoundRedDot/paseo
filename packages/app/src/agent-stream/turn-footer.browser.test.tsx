@@ -100,6 +100,8 @@ it.each([
 
 const COMPLETED_TIMING: TurnTiming = { completedAt: FRIDAY_NIGHT, durationMs: 26_000 };
 
+const footerHost = { itemId: reply.id, items: [reply], timing: COMPLETED_TIMING, startIndex: 0 };
+
 it.each([
   { compactPreview: true, isRunning: false },
   { compactPreview: true, isRunning: true },
@@ -114,7 +116,7 @@ it.each([
         isRunning={isRunning}
         inFlightTurnStartedAt={null}
         strategy={createNativeStreamStrategy()}
-        host={{ itemId: reply.id, items: [reply], timing: COMPLETED_TIMING, startIndex: 0 }}
+        host={footerHost}
         supportsTimelineCursor={false}
       />,
     ),
