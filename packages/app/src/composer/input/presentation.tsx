@@ -40,6 +40,7 @@ export function ComposerInputPresentation({
   inputWrapperStyle,
   inputPointerEvents,
   attachmentSlot,
+  openInTab,
   showFullscreenButton,
   onEnter,
   overlay,
@@ -56,6 +57,7 @@ export function ComposerInputPresentation({
   inputWrapperStyle: ViewProps["style"];
   inputPointerEvents: ViewProps["pointerEvents"];
   attachmentSlot: ReactNode;
+  openInTab?: ReactNode;
   showFullscreenButton: boolean;
   onEnter: () => void;
   overlay: ReactNode;
@@ -70,6 +72,8 @@ export function ComposerInputPresentation({
     controlSize: TOOLBAR_CONTROL_SIZES[controlSizing],
     glyphIconSize: glyphSize,
   });
+  // Keep the same text width when the line count swaps the two controls.
+  const tabAction = !fullscreen && !showFullscreenButton ? openInTab : undefined;
   const maximizeIcon = useCallback(
     (color: string) => <Maximize2 color={color} size={glyphSize} />,
     [glyphSize],
@@ -112,8 +116,15 @@ export function ComposerInputPresentation({
           pointerEvents={inputPointerEvents}
         >
           {fullscreen ? null : attachmentSlot}
-          <View style={fullscreen ? styles.fullscreenTextSurface : styles.inlineTextSurface}>
+          <View
+            style={
+              fullscreen
+                ? styles.fullscreenTextSurface
+                : [styles.inlineTextSurface, Boolean(openInTab) && styles.withTabAction]
+            }
+          >
             {surface}
+            {tabAction ? <View style={enterStyle}>{tabAction}</View> : null}
             {showFullscreenButton && !fullscreen ? (
               <Button
                 variant="ghost"
@@ -147,6 +158,7 @@ export function ComposerInputPresentation({
 const styles = StyleSheet.create((theme) => ({
   inline: { flexShrink: 1, position: "relative" },
   inlineTextSurface: { flexShrink: 1, position: "relative" },
+  withTabAction: { paddingRight: TOOLBAR_CONTROL_HEIGHT },
   iconButton: {
     width: TOOLBAR_CONTROL_HEIGHT,
     height: TOOLBAR_CONTROL_HEIGHT,

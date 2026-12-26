@@ -356,6 +356,8 @@ export interface MarkdownProps {
 export declare const Markdown: ComponentType<MarkdownProps>;
 
 export interface AgentChatComposer {
+  /** Optional shortcut to the full conversation. The plugin owns navigation and localization. */
+  openInTab?: { label: string; onPress(): void };
   /**
    * `"all"` (default): the agent tab's composer. `"none"`: a text box and Send; everything typed,
    * slash commands included, goes to the agent as written.

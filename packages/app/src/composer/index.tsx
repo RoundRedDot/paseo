@@ -103,6 +103,7 @@ import {
   type AttachmentMenuItem,
   type ComposerKeyPressEvent,
   type MessageInputRef,
+  type MessageInputProps,
 } from "./input/input";
 import type { ImageAttachment, MessagePayload, TextReplacement } from "./types";
 import { ICON_SIZE, type Theme } from "@/styles/theme";
@@ -630,6 +631,7 @@ interface ComposerProps {
    * and nothing else — never branch on it at the call site.
    */
   inputMode?: ComposerInputMode;
+  openInTab?: MessageInputProps["openInTab"];
   /** Renders the current text as static text on the same surface, for content there is nothing to type into. */
   readOnly?: boolean;
   /** Replaces the submit icon with this label, still inside the composer's own toolbar row. */
@@ -956,6 +958,7 @@ function ComposerContentImpl({
   inputWrapperStyle,
   isCompactLayout: isCompactLayoutOverride,
   inputMode = "chat",
+  openInTab,
   editingSession: providedEditingSession,
   error: externalError,
   readOnly = false,
@@ -2448,6 +2451,7 @@ function ComposerContentImpl({
         inputWrapperStyle={inputWrapperStyle}
         attachmentSlot={attachmentTray}
         inputMode={inputMode}
+        openInTab={openInTab}
         readOnly={readOnly}
         textReplacement={textReplacement}
         submitLabel={submitLabel}

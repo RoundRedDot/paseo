@@ -2948,6 +2948,10 @@ export function Overseer() {
 | `controls`    | `"all"` (default) or `"none"` | `"all"` is the agent tab's composer. `"none"` leaves a text box and Send: no model, mode, or thinking controls, no way to attach files (button, paste, or drop), and no voice, autocomplete, or usage meter. |
 | `placeholder` | A string                      | Replaces the text box's placeholder.                                                                                                                                                                         |
 
+Set `composer.openInTab` to `{ label, onPress }` to show an open-in-tab button in the input's
+upper right corner. Supply a localized label for the tooltip and the action that opens the tab.
+The fullscreen control takes precedence when visible. Older hosts ignore this option.
+
 The conversation is the host's own: [timeline items](#timeline-items) your plugin and others
 contribute, older history as the user scrolls up, streaming, permissions, rewind, and the loading,
 error, and archived states. The component fills its parent and adds no header; the composer sits at

@@ -50,6 +50,7 @@ const EMPTY_ATTACHMENTS: [] = [];
 const EMPTY_MENU_ITEMS: [] = [];
 
 function renderComposer(options: {
+  openInTab?: { label: string; onPress(): void };
   sendShortcut?: SendShortcut;
   pointer?: PointerCapabilitiesSource;
   hardwareKeyboard?: HardwareKeyboardPresenceSource;
@@ -75,6 +76,7 @@ function renderComposer(options: {
             <PointerCapabilitiesProvider value={options.pointer ?? FINE_POINTER_SOURCE}>
               <ComposerKeyboardScopeProvider isPaneFocused isActiveComposer isCommandCenterTarget>
                 <MessageInput
+                  openInTab={options.openInTab}
                   value={value}
                   onChangeText={handleChangeText}
                   onSubmit={handleSubmit}
@@ -115,6 +117,27 @@ describe("MessageInput Enter-to-send across compact and desktop/touch capabiliti
     cleanup();
     delete window.paseoDesktop;
     await page.viewport(1280, 800);
+  });
+
+  it("opens the embedded conversation without submitting or clearing its draft", async () => {
+    const onSubmit = vi.fn();
+    const onPress = vi.fn();
+    const composer = renderComposer({
+      onSubmit,
+      openInTab: { label: "Open conversation", onPress },
+    });
+    const textbox = page.getByRole("textbox", { name: "Message agent..." });
+    await userEvent.type(textbox, "keep this draft");
+    const open = page.getByRole("button", { name: "Open conversation" });
+    const background = () => getComputedStyle(open.element()).backgroundColor;
+    const rest = background();
+    await open.hover();
+    await expect.poll(background).not.toBe(rest);
+    await expect.element(page.getByText("Open conversation")).toBeVisible();
+    await open.click();
+    expect(onPress).toHaveBeenCalledOnce();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(composer.draft()).toBe("keep this draft");
   });
 
   it("submits on Enter and inserts newline on Shift+Enter in a narrow desktop web viewport (520px)", async () => {

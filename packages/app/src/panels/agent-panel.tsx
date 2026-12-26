@@ -399,6 +399,7 @@ export type ConversationSurface =
     };
 
 export interface EmbeddedComposer {
+  openInTab?: { label: string; onPress(): void };
   /** `chat` is the agent tab's composer; `message` is a text box and Send. */
   inputMode: Extract<ComposerInputMode, "chat" | "message">;
   /** Replaces the default placeholder. */
@@ -2118,6 +2119,7 @@ interface AgentComposerProps {
 
 /** What differs between the composer of a workspace tab and that of an embed. */
 interface AgentComposerSurfaceProps {
+  openInTab?: EmbeddedComposer["openInTab"];
   workspaceId: string | null;
   onClientSlashCommand: (command: ClientSlashCommand) => Promise<void>;
   attachmentScopeKeys?: readonly string[];
@@ -2145,6 +2147,7 @@ function AgentComposer({
   onOpenWorkspaceAttachment,
   autoFocus,
   inputMode,
+  openInTab,
   placeholder,
 }: AgentComposerProps & AgentComposerSurfaceProps) {
   const isRewinding = useIsRewinding(serverId, agentId);
@@ -2182,6 +2185,7 @@ function AgentComposer({
         onMessageSent={onMessageSent}
         onClientSlashCommand={onClientSlashCommand}
         inputMode={inputMode}
+        openInTab={openInTab}
         placeholder={placeholder}
         isCompactLayout={isCompactComposerLayout}
       />
@@ -2326,6 +2330,7 @@ function EmbeddedAgentComposer({
       onClientSlashCommand={handleClientSlashCommand}
       autoFocus={false}
       inputMode={options.inputMode}
+      openInTab={options.openInTab}
       placeholder={options.placeholder}
     />
   );

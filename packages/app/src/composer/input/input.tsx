@@ -50,6 +50,7 @@ import {
   composerToolbarOverhang,
   resolveComposerLeadingEdge,
 } from "@/composer/input/toolbar-rails";
+import ExternalLink from "lucide-react-native/icons/external-link";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
 import Mic from "lucide-react-native/icons/mic";
 import MicOff from "lucide-react-native/icons/mic-off";
@@ -223,6 +224,7 @@ export interface MessageInputProps {
   attachmentSlot?: React.ReactNode;
   /** What this composer is for. See `@/composer/input-mode` for what each mode implies. */
   inputMode?: ComposerInputMode;
+  openInTab?: { label: string; onPress(): void };
   /** Renders `value` as static text on the same surface, for content there is nothing to type into. */
   readOnly?: boolean;
   /** Command issued when application state must replace native-owned text. */
@@ -252,6 +254,10 @@ function glyphColorMapping(glyph: ToolbarGlyph, hovered: boolean) {
   return toolbarGlyphTone(glyph, hovered) === "foreground"
     ? iconForegroundMapping
     : iconForegroundMutedMapping;
+}
+
+function openInTabStyle({ hovered, pressed }: { hovered?: boolean; pressed?: boolean }) {
+  return [styles.iconButton, Boolean(hovered || pressed) && styles.iconButtonHovered];
 }
 
 function AttachButtonIcon({
@@ -2030,7 +2036,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
 
     const voiceButtonStyle = useCallback(
       ({ hovered, pressed }: { hovered?: boolean; pressed?: boolean }) => [
-        styles.voiceButton,
+        styles.iconButton,
         Boolean(hovered || pressed) && !isDictating && styles.iconButtonHovered,
         Boolean(pressed) && isDictating && styles.discPressed,
         !isDictationStartEnabled && styles.buttonDisabled,
@@ -2385,6 +2391,31 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         handleRealtimeVoiceStop,
       ],
     );
+    const openInTabButton = useMemo(
+      () =>
+        props.openInTab && !showOverlay ? (
+          <Tooltip delayDuration={250} enabledOnDesktop enabledOnMobile={false}>
+            <TooltipTrigger
+              accessibilityRole="button"
+              accessibilityLabel={props.openInTab.label}
+              onPress={props.openInTab.onPress}
+              style={openInTabStyle}
+            >
+              {({ hovered }) => (
+                <ThemedExternalLink
+                  size={toolbarGlyph.size}
+                  strokeWidth={toolbarGlyph.strokeWidth}
+                  uniProps={glyphColorMapping(toolbarGlyph, Boolean(hovered))}
+                />
+              )}
+            </TooltipTrigger>
+            <TooltipContent side="top" align="center" offset={8}>
+              <Text style={styles.tooltipText}>{props.openInTab.label}</Text>
+            </TooltipContent>
+          </Tooltip>
+        ) : null,
+      [props.openInTab, showOverlay, toolbarGlyph],
+    );
     return (
       <View
         ref={rootRef}
@@ -2418,6 +2449,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
           inputWrapperStyle={inputWrapperCombinedStyle}
           inputPointerEvents={surfacePresentation.input.pointerEvents}
           attachmentSlot={attachmentSlot}
+          openInTab={openInTabButton}
           showFullscreenButton={shouldShowFullscreenControl(
             isCompact,
             readOnly,
@@ -2553,7 +2585,7 @@ const styles = StyleSheet.create((theme: Theme) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  voiceButton: {
+  iconButton: {
     ...toolbarSlot(),
     borderRadius: theme.borderRadius.full,
     alignItems: "center",
@@ -2627,6 +2659,7 @@ const styles = StyleSheet.create((theme: Theme) => ({
   },
 })) as unknown as Record<string, object>;
 
+const ThemedExternalLink = withUnistyles(ExternalLink);
 const ThemedPlus = withUnistyles(Plus);
 const ThemedMic = withUnistyles(Mic);
 const ThemedMicOff = withUnistyles(MicOff);

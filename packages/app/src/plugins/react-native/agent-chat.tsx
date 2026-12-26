@@ -23,9 +23,10 @@ export function AgentChat({ agentId, hostId, composer, testID }: AgentChatProps)
   const hasComposer = composer !== false;
   const inputMode = composer && composer.controls === "none" ? "message" : "chat";
   const placeholder = composer ? composer.placeholder : undefined;
+  const openInTab = composer ? composer.openInTab : undefined;
   const embedComposer = useMemo<EmbeddedComposer | null>(
-    () => (hasComposer ? { inputMode, placeholder } : null),
-    [hasComposer, inputMode, placeholder],
+    () => (hasComposer ? { inputMode, placeholder, openInTab } : null),
+    [hasComposer, inputMode, placeholder, openInTab],
   );
   if (!serverId) {
     throw new Error("AgentChat needs a hostId outside a plugin surface");
