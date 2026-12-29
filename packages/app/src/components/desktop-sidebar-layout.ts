@@ -26,6 +26,16 @@ export function resolveDesktopSidebarInsetTop(input: {
   return input.overlay ? input.windowSafeAreaTop : input.safeAreaTop;
 }
 
+// Android's navigation inset and the footer's own padding clear the same bottom edge.
+export function resolveDesktopSidebarInsetBottom(input: {
+  android: boolean;
+  safeAreaBottom: number;
+  footerPadding: number;
+}): number {
+  if (!input.android) return input.safeAreaBottom;
+  return Math.max(0, input.safeAreaBottom - input.footerPadding);
+}
+
 function resolveDesktopPanelWidth(input: {
   requestedWidth: number;
   viewportWidth: number;

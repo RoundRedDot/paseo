@@ -14,13 +14,16 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Platform, ScrollView, Text, View } from "react-native";
 import { ScrollView as GHScrollView } from "react-native-gesture-handler";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import { WINDOW_NO_DRAG_DATASET } from "@/components/desktop/titlebar-drag-region";
 import { TitlebarDragSurface } from "@/components/desktop/titlebar-drag-surface";
 import { WindowSidebarMenuToggle } from "@/components/headers/sidebar-menu-toggle";
-import { resolveDesktopSidebarWidth } from "@/components/desktop-sidebar-layout";
+import {
+  resolveDesktopSidebarInsetBottom,
+  resolveDesktopSidebarWidth,
+} from "@/components/desktop-sidebar-layout";
 import {
   DOCK_DIVIDER_WIDTH,
   ResizableDockFrame,
@@ -150,6 +153,8 @@ import { PhoneSidebarChrome, type PhoneMoreActions } from "./sidebar/phone";
 
 /** The workspace list pads its rows by this much; the top bar and footer share its outer rails. */
 const LIST_INSET = SPACING[2];
+const FOOTER_VERTICAL_PADDING = SPACING[1.5];
+const PILL_INSET_PADDING = SPACING[1];
 /** The top bar and every list row start their leading `md` glyph this far from the left edge. */
 const LEADING_GLYPH_START = SPACING[4];
 /** The top bar and every list row centre their trailing glyph this far from the inner right edge. */
@@ -375,6 +380,16 @@ export const LeftSidebar = memo(function LeftSidebar({ active }: { active: boole
 
   const { finePointer } = usePointerCapabilities();
 
+  const toolbarStyle = useToolbarStyle();
+  const isWideTouchPill = !isCompactLayout && toolbarStyle === "pill";
+  const bottomInset = isCompactLayout
+    ? 0
+    : resolveDesktopSidebarInsetBottom({
+        android: Platform.OS === "android",
+        safeAreaBottom: leading.insets.bottom,
+        footerPadding: isWideTouchPill ? PILL_INSET_PADDING : FOOTER_VERTICAL_PADDING,
+      });
+
   // Horizontal safe areas are owned by WindowLayoutSurface (dock) and RegionSlot (overlay).
   // In compact mode, the list runs to the screen's bottom edge under the system navigation area;
   // PhoneSidebarChrome's floating controls clear the bottom inset.
@@ -385,16 +400,10 @@ export const LeftSidebar = memo(function LeftSidebar({ active }: { active: boole
       hasDivider && styles.sidebarSurfaceUnderDivider,
       {
         paddingTop: leading.insets.top,
-        paddingBottom: isCompactLayout ? 0 : leading.insets.bottom,
+        paddingBottom: bottomInset,
       },
     ],
-    [
-      hasDivider,
-      isCompactLayout,
-      leading.insets.bottom,
-      leading.insets.top,
-      sidebarSurfaceStyles.base,
-    ],
+    [bottomInset, hasDivider, leading.insets.top, sidebarSurfaceStyles.base],
   );
 
   const phoneMoreActions = useMemo<PhoneMoreActions>(
@@ -416,8 +425,6 @@ export const LeftSidebar = memo(function LeftSidebar({ active }: { active: boole
     ],
   );
 
-  const toolbarStyle = useToolbarStyle();
-  const isWideTouchPill = !isCompactLayout && toolbarStyle === "pill";
   const hasDesktopNavRows = useVisibleSidebarNavItems().length > 0;
   let desktopTopScrimHeight = 0;
   if (!isCompactLayout) {
@@ -1240,19 +1247,19 @@ const styles = StyleSheet.create((theme) => ({
   sidebarFooter: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: mapLayout(density.iconButton, (height) => height + theme.spacing[1.5] * 2),
+    minHeight: mapLayout(density.iconButton, (height) => height + FOOTER_VERTICAL_PADDING * 2),
     paddingLeft: bySizing(FOOTER_PADDING_LEFT),
     paddingRight: bySizing(FOOTER_PADDING_RIGHT),
-    paddingVertical: theme.spacing[1.5],
+    paddingVertical: FOOTER_VERTICAL_PADDING,
   },
   sidebarFooterPill: {
-    minHeight: FLOATING_CONTROL_SIZE + theme.spacing[1.5] + theme.spacing[1],
+    minHeight: FLOATING_CONTROL_SIZE + FOOTER_VERTICAL_PADDING + PILL_INSET_PADDING,
     paddingLeft: FLOATING_RAIL,
     paddingRight: FLOATING_RAIL,
-    paddingTop: theme.spacing[1.5],
+    paddingTop: FOOTER_VERTICAL_PADDING,
   },
   sidebarFooterPillInsetBottom: {
-    paddingBottom: theme.spacing[1],
+    paddingBottom: PILL_INSET_PADDING,
   },
   sidebarFooterPillFlushBottom: {
     paddingBottom: FLOATING_GAP,

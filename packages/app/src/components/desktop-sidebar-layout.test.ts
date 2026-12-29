@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveDesktopDivisionLayout, type WindowLayout } from "@/window-layout";
 import {
+  resolveDesktopSidebarInsetBottom,
   resolveDesktopSidebarInsetLeft,
   resolveDesktopSidebarInsetTop,
   resolveSidebarActivity,
@@ -76,4 +77,26 @@ it("gives the overlay sidebar the window's top inset, which a wide layout surfac
   expect(
     resolveDesktopSidebarInsetTop({ overlay: false, safeAreaTop: 0, windowSafeAreaTop: 32 }),
   ).toBe(0);
+});
+
+it.each([
+  [0, 6, 6],
+  [2, 6, 6],
+  [16, 6, 16],
+  [0, 12, 12],
+  [2, 4, 4],
+  [16, 4, 16],
+])("counts footer padding toward the Android bottom inset (%i, %i)", (inset, padding, gap) => {
+  const bottom = resolveDesktopSidebarInsetBottom({
+    android: true,
+    safeAreaBottom: inset,
+    footerPadding: padding,
+  });
+  expect(bottom + padding).toBe(gap);
+});
+
+it("preserves the full bottom inset on other platforms", () => {
+  expect(
+    resolveDesktopSidebarInsetBottom({ android: false, safeAreaBottom: 34, footerPadding: 6 }),
+  ).toBe(34);
 });
